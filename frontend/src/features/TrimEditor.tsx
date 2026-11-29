@@ -12,6 +12,7 @@ import { ProcessingIndicator } from '../components/ProcessingIndicator'
 import { ResultCard } from '../components/ResultCard'
 import { Segmented } from '../components/Segmented'
 import { TimeInput } from '../components/TimeInput'
+import { RestoringNotice } from '../components/RestoringNotice'
 import { ToolHeader } from '../components/ToolHeader'
 import { useProcessing } from '../hooks/useProcessing'
 import { useSettings } from '../hooks/useSettings'
@@ -26,7 +27,7 @@ type Mode = 'simple' | 'advanced'
 
 export function TrimEditor({ kind, icon }: { kind: 'audio' | 'video'; icon: React.ReactNode }) {
   const { t } = useTranslation()
-  const { file, setFile } = useToolFile([kind])
+  const { file, setFile, restoring } = useToolFile([kind])
   const { settings } = useSettings()
   const { state, run, reset } = useProcessing('trim')
   const media = useRef<HTMLMediaElement>(null)
@@ -65,7 +66,7 @@ export function TrimEditor({ kind, icon }: { kind: 'audio' | 'video'; icon: Reac
     return (
       <>
         <ToolHeader icon={icon} title={t(`nav.${kind}`)} description={t(`tools.${kind}`)} />
-        <FileUploadZone accept={[kind]} onUploaded={setFile} />
+        {restoring ? <RestoringNotice /> : <FileUploadZone accept={[kind]} onUploaded={(f) => setFile(f)} />}
       </>
     )
   }

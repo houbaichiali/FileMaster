@@ -3,9 +3,10 @@ import shutil
 from pathlib import Path
 
 from app.core.errors import AppError
-from app.core.formats import AUDIO, CONVERSIONS, IMAGE, MIME, PREVIEWABLE, VIDEO, kind_of
+from app.core.formats import AUDIO, CONVERSIONS, IMAGE, MIME, PREVIEWABLE, VIDEO, can_compress, kind_of
 from app.core.security import safe_stem
 from app.processors import audio, document, image, video
+from app.processors.spreadsheet import convert as spreadsheet
 from app.services.jobs import Job
 from app.utils import storage
 
@@ -16,7 +17,11 @@ def _out(job: Job, ext: str) -> Path:
 
 def _result(meta: dict, out: Path, ext: str, suffix: str, details: dict) -> dict:
     size, orig = out.stat().st_size, meta["size"]
+    warnings = details.pop("warnings", [])
     return {
+        "kind": kind_of(ext) or "document",
+        "compressible": can_compress(ext),
+        "warnings": warnings,
         "filename": f"{safe_stem(meta['original_name'])}{suffix}.{ext}",
         "original_name": meta["original_name"],
         "format": ext,
@@ -39,7 +44,11 @@ def convert(job: Job, meta: dict, target: str) -> tuple[Path, dict]:
     if kind == "image":
         details = image.convert(src, out, target)
     elif kind == "document":
-        details = document.convert(fmt, target, src, out)
+        details = document.convert(fmt, target, src, out, job.set_progress)
+    elif kind == "spreadsheet":
+        details = spreadsheet.convert(fmt, target, src, out, job.set_progress)
+        if details.get("_output"):  # e.g. multi-sheet CSV is delivered as a ZIP, one file per sheet
+            out, target = details.pop("_output"), details.pop("_format")
     elif kind == "audio" or (kind == "video" and target in AUDIO):
         details = audio.convert(src, out, target, job.set_progress)
     else:

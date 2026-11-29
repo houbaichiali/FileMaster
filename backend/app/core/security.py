@@ -40,11 +40,32 @@ def safe_stem(name: str) -> str:
     return stem or "file"
 
 
+_OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+MAX_UNZIPPED = 2 * 1024**3
+
+
+def _guard_zip(zf: zipfile.ZipFile) -> None:
+    """Reject zip bombs: huge total size or absurd compression ratios."""
+    total = 0
+    for info in zf.infolist():
+        total += info.file_size
+        if info.file_size > 50 * 1024**2 and info.compress_size and info.file_size / info.compress_size > 1000:
+            raise AppError("suspicious_archive", 415)
+    if total > MAX_UNZIPPED:
+        raise AppError("suspicious_archive", 415)
+
+
+def _looks_textual(head: bytes) -> bool:
+    return b"\x00" not in head or head.startswith((b"\xff\xfe", b"\xfe\xff"))
+
+
 def _sniff(path: Path, ext: str) -> str | None:
     with open(path, "rb") as fh:
         head = fh.read(4096)
     if len(head) < 4:
         return None
+    if ext in ("csv", "tsv", "txt") and head.startswith((b"\xff\xfe", b"\xfe\xff", b"\xef\xbb\xbf")):
+        return ext  # UTF-16 / UTF-8 BOM text (the UTF-16 BOM would otherwise look like an MP3 sync word)
     if head.startswith(b"\xff\xd8\xff"):
         return "jpg"
     if head.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -53,7 +74,7 @@ def _sniff(path: Path, ext: str) -> str | None:
         return "webp"
     if head[:4] == b"RIFF" and head[8:12] == b"WAVE":
         return "wav"
-    if head[:2] == b"BM" and len(head) > 14:
+    if head[:2] == b"BM" and len(head) > 14 and b"\x00" in head[6:10]:
         return "bmp"
     if head[:4] in (b"II*\x00", b"MM\x00*"):
         return "tiff"
@@ -81,13 +102,21 @@ def _sniff(path: Path, ext: str) -> str | None:
     if head[:4] == b"PK\x03\x04":
         try:
             with zipfile.ZipFile(path) as zf:
-                if "word/document.xml" in zf.namelist():
+                _guard_zip(zf)
+                names = zf.namelist()
+                if "word/document.xml" in names:
                     return "docx"
+                if "xl/workbook.xml" in names:
+                    return "xlsx"
+                if "mimetype" in names and zf.read("mimetype").strip() == b"application/vnd.oasis.opendocument.spreadsheet":
+                    return "ods"
         except zipfile.BadZipFile:
             return None
         return None
-    if ext == "txt" and b"\x00" not in head:
-        return "txt"
+    if head[:8] == _OLE:
+        return "xls" if ext == "xls" else None
+    if ext in ("csv", "tsv", "txt") and _looks_textual(head):
+        return ext
     return None
 
 

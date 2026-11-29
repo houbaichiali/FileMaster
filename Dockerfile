@@ -8,7 +8,7 @@ RUN npm run build
 
 FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg tesseract-ocr tesseract-ocr-eng tesseract-ocr-fra tesseract-ocr-ara && rm -rf /var/lib/apt/lists/*
 RUN useradd --create-home --uid 10001 filemaster
 WORKDIR /srv
 COPY backend/requirements.txt .

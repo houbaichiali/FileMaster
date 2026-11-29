@@ -5,14 +5,14 @@ import { useTranslation } from 'react-i18next'
 import { useErrorText } from '../hooks/useErrorText'
 import { useFormats } from '../hooks/useFormats'
 import { ApiError, FileMeta, Kind, deleteFile, uploadFile } from '../services/api'
-import { FORMATS, acceptAttr, upper } from '../utils/formats'
+import { FORMATS, KINDS, acceptAttr, upper } from '../utils/formats'
 import { cx } from '../utils/format'
 import { GlassCard } from './GlassCard'
 import { ProcessingIndicator } from './ProcessingIndicator'
 
 interface Props { accept?: Kind[]; onUploaded: (meta: FileMeta) => void; compact?: boolean }
 
-export function FileUploadZone({ accept = ['image', 'document', 'audio', 'video'], onUploaded, compact }: Props) {
+export function FileUploadZone({ accept = KINDS, onUploaded, compact }: Props) {
   const { t } = useTranslation()
   const errorText = useErrorText()
   const { max_upload_mb } = useFormats()

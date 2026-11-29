@@ -11,6 +11,7 @@ import { GlassButton } from '../components/GlassButton'
 import { GlassCard } from '../components/GlassCard'
 import { ProcessingIndicator } from '../components/ProcessingIndicator'
 import { ResultCard } from '../components/ResultCard'
+import { RestoringNotice } from '../components/RestoringNotice'
 import { ToolHeader } from '../components/ToolHeader'
 import { useProcessing } from '../hooks/useProcessing'
 import { useToolFile } from '../hooks/useToolFile'
@@ -74,7 +75,7 @@ function LivePreview({ src, area, rotation }: { src: string; area: Area | null; 
 
 export function ImageCropper() {
   const { t } = useTranslation()
-  const { file, setFile } = useToolFile(['image'])
+  const { file, setFile, restoring } = useToolFile(['image'])
   const { state, run, reset } = useProcessing('image-edit')
   const [crop, setCrop] = useState({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(1)
@@ -118,7 +119,7 @@ export function ImageCropper() {
   }
 
   if (!file) {
-    return (<><ToolHeader icon={<Crop size={24} aria-hidden />} title={t('image.title')} description={t('tools.image')} /><FileUploadZone accept={['image']} onUploaded={setFile} /></>)
+    return (<><ToolHeader icon={<Crop size={24} aria-hidden />} title={t('image.title')} description={t('tools.image')} />{restoring ? <RestoringNotice /> : <FileUploadZone accept={['image']} onUploaded={(f) => setFile(f)} />}</>)
   }
 
   const previewable = file.previewable

@@ -10,6 +10,7 @@ import { GlassCard } from '../components/GlassCard'
 import { ProcessingIndicator } from '../components/ProcessingIndicator'
 import { ResultCard } from '../components/ResultCard'
 import { Segmented } from '../components/Segmented'
+import { RestoringNotice } from '../components/RestoringNotice'
 import { ToolHeader } from '../components/ToolHeader'
 import { useProcessing } from '../hooks/useProcessing'
 import { useToolFile } from '../hooks/useToolFile'
@@ -22,7 +23,7 @@ const num = (v: string) => (v.trim() && Number(v) > 0 ? Number(v) : undefined)
 
 export default function CompressPage() {
   const { t } = useTranslation()
-  const { file, setFile } = useToolFile(KINDS)
+  const { file, setFile, restoring, origin } = useToolFile(KINDS)
   const { state, run, reset } = useProcessing('compress')
   const [level, setLevel] = useState<Level>('medium')
   const [useTarget, setUseTarget] = useState(false)
@@ -39,9 +40,9 @@ export default function CompressPage() {
   useEffect(() => { setOutFormat(''); setUseTarget(false); setTargetMb(''); setCodec('') }, [file])
 
   const header = <ToolHeader icon={<FileDown size={24} aria-hidden />} title={t('compress.title')} description={t('tools.compress')} />
-  if (!file) return <>{header}<FileUploadZone onUploaded={setFile} /></>
+  if (!file) return <>{header}{restoring ? <RestoringNotice /> : <FileUploadZone onUploaded={(f) => setFile(f)} />}</>
 
-  const supported = file.kind !== 'document' || file.format === 'pdf'
+  const supported = file.kind !== 'spreadsheet' && (file.kind !== 'document' || file.format === 'pdf')
   const unsupported = !supported || file.format === 'bmp' && !outFormat
   const outF = outFormat || file.format
   const formatChoices = file.kind === 'image' ? FORMATS.image.filter((f) => f !== 'bmp') : file.kind === 'audio' ? FORMATS.audio : file.kind === 'video' ? FORMATS.video : []
@@ -63,6 +64,7 @@ export default function CompressPage() {
       {header}
       <div className="flex flex-col gap-5">
         <FileChip file={file} onReplace={() => { setFile(null); reset() }} />
+        {origin && state.phase === 'idle' && <p className="rounded-2xl border border-line px-4 py-3 text-sm" data-testid="from-conversion">{t('compress.fromConversion', { name: file.original_name })}</p>}
         {state.phase === 'running' && <ProcessingIndicator progress={state.progress} />}
         {state.phase === 'done' && <ResultCard jobId={state.jobId} result={state.result} onAnother={() => { reset(); setFile(null) }} />}
         {state.phase === 'error' && <ErrorNotice error={state.error} onRetry={reset} />}

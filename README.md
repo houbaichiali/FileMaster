@@ -12,7 +12,9 @@ Interface « verre dépoli » strictement monochrome (mode clair *nuage blanc*, 
 
 | Domaine | Ce qui est implémenté |
 |---|---|
-| Conversion | Images JPG/PNG/WEBP/BMP/TIFF · PDF→TXT/DOCX · DOCX→PDF/TXT · TXT→PDF/DOCX · Audio MP3/WAV/AAC/FLAC/OGG/M4A · Vidéo MP4/MOV/WEBM/MKV · extraction de la bande son d'une vidéo |
+| Conversion | Images JPG/PNG/WEBP/BMP/TIFF · **Tableurs CSV/TSV/XLS/XLSX/ODS (toutes les paires)** · PDF→TXT/DOCX · DOCX→PDF/TXT · TXT→PDF/DOCX · Audio MP3/WAV/AAC/FLAC/OGG/M4A · Vidéo MP4/MOV/WEBM/MKV · extraction de la bande son d'une vidéo |
+| PDF → DOCX | Les tableaux deviennent de **vrais tableaux Word modifiables** (cellules fusionnées horizontales/verticales, largeurs, hauteurs, bordures, couleurs de fond, alignements, tableaux sur plusieurs pages avec en-tête répété) ; titres, paragraphes mis en forme, puces et images conservés ; **OCR** (Tesseract) pour les pages numérisées |
+| Conversion → Compression | Après une conversion : **Télécharger** (direct) ou **Compresser** (redirige vers la page Compression avec le fichier converti déjà chargé, sans nouvel envoi ; la compression ne démarre que sur votre demande) |
 | Compression | 4 niveaux (faible → maximale) pour images, PDF, audio, vidéo ; qualité, redimensionnement, débit, résolution, codec (H.264/H.265/VP9), format de sortie ; **taille cible** (best effort, non garantie) ; tailles avant/après et % gagné |
 | Éditeur d'images | Recadrage (react-easy-crop) avec ratios 1:1, 4:3, 16:9, 9:16, 3:2, original ou largeur×hauteur personnalisées, zoom, rotation libre, retournement H/V, redimensionnement, qualité, aperçu en direct |
 | Éditeur audio | Mode simple (champs début/fin, lecture de la sélection) · mode avancé (forme d'onde WaveSurfer, poignées glissables, zoom, position) |
@@ -24,7 +26,7 @@ Seules les conversions **réellement implémentées et testées** sont proposée
 ## Démarrage rapide
 
 ### Prérequis
-Python ≥ 3.11, Node.js ≥ 20, **FFmpeg + FFprobe** dans le `PATH`
+Python ≥ 3.11, Node.js ≥ 20, **FFmpeg + FFprobe** dans le `PATH`, et **Tesseract** (+ langues `fra`, `eng`, `ara`) pour l'OCR des PDF numérisés (`sudo apt install tesseract-ocr tesseract-ocr-fra tesseract-ocr-ara`) ; sans lui, les pages numérisées sont insérées comme images avec un avertissement
 (`sudo apt install ffmpeg` · `brew install ffmpeg` · `choco install ffmpeg`).
 
 ### Développement
@@ -60,20 +62,23 @@ Placez un reverse proxy HTTPS devant (voir `frontend/nginx.conf`). **L'applicati
 | `FILEMASTER_MAX_WORKERS` | 2 | Traitements simultanés |
 | `FILEMASTER_CORS_ORIGINS` | localhost | Origines autorisées (liste séparée par des virgules) |
 | `FILEMASTER_WORK_DIR` | dossier temp système | Dossier de travail temporaire |
+| `FILEMASTER_OCR_LANGS` | `fra+eng+ara` | Langues OCR (limitées à celles installées) |
+| `FILEMASTER_OCR_DPI` / `FILEMASTER_OCR_MAX_PAGES` | 300 / 100 | Résolution et nombre maximal de pages OCR |
+| `FILEMASTER_SPREADSHEET_STREAM_MB` | 8 | Au-delà, les tableurs XLSX/ODS sont convertis en flux (valeurs seules) |
 | `FILEMASTER_STATIC_DIR` | vide | Si défini, l'API sert ce frontend compilé |
 | `VITE_BACKEND_URL` | `http://127.0.0.1:8000` | Cible du proxy de développement |
 
 ## Tests
 ```bash
-cd backend  && pip install -r requirements-dev.txt && pytest          # 58 tests (FFmpeg requis)
-cd frontend && npm test                                               # 26 tests Vitest
+cd backend  && pip install -r requirements-dev.txt && pytest          # 123 tests (FFmpeg requis ; LibreOffice/Tesseract optionnels pour certains)
+cd frontend && npm test                                               # 37 tests Vitest
 cd frontend && npx playwright install chromium && npm run test:e2e    # E2E (backend + frontend démarrés automatiquement)
 ```
 
 ## Structure
 ```
 backend/app/  api/ (routes, schémas) · core/ (config, formats, sécurité, erreurs)
-              processors/ (image, document, audio, video) · services/ (jobs, operations) · utils/ (ffmpeg, storage)
+              processors/ (image, document, pdf_layout + pdf_docx, spreadsheet/, audio, video) · services/ (jobs, operations) · utils/ (ffmpeg, storage)
 backend/tests/
 frontend/src/ components/ (Glass*, upload, aperçu…) · pages/ · features/ (éditeurs) · hooks/ · services/ (API)
               locales/{fr,en,ar}/translation.json · i18n/ · styles/ · utils/ · test/
@@ -85,9 +90,23 @@ Voir `docs/ARCHITECTURE.md` pour l'API et les choix techniques.
 Format déterminé par le **contenu** (signatures) et cohérent avec l'extension — le nom et le type MIME envoyés par le navigateur ne sont jamais crus · limite de taille en flux · noms nettoyés, identifiants de fichiers en hexadécimal strict (pas de traversée de chemin) · un dossier isolé par fichier/traitement, nettoyage automatique (TTL) et suppression après échec · FFmpeg appelé **sans shell**, arguments en liste, avec délai maximal · aucune erreur interne ni chemin serveur renvoyé (codes d'erreur traduits côté interface) · en-têtes `nosniff`, `X-Frame-Options`, aperçus servis avec `Content-Security-Policy: sandbox` (sauf PDF) · CORS configurable · aucun secret dans le code ; `.env` ignoré par Git.
 
 ## Limites connues
-- **DOCX → PDF** : rendu du texte et de la structure (titres, gras/italique/souligné, alignement, tableaux). Images, en-têtes/pieds de page et polices personnalisées ne sont pas reproduits. **PDF → DOCX/TXT** : texte seulement ; un PDF scanné (sans texte) est refusé.
-- PDF générés avec du texte arabe : lettres correctement liées, mais paragraphe aligné à gauche.
-- **Compression** : le gain dépend du contenu ; BMP, DOCX et TXT ne sont pas compressibles ; WAV/FLAC (sans perte) ne se réduisent que par ré-échantillonnage ; la **taille cible** est une approximation (statut « atteinte / non atteinte » affiché).
+**Tableurs**
+- CSV/TSV ne contiennent qu'une feuille : un classeur multi-feuilles est livré en **ZIP** (un fichier par feuille). Les valeurs sont typées avec prudence : `00123`, numéros de téléphone, entiers de plus de 15 chiffres et textes commençant par `=` restent du **texte** (jamais une formule exécutée).
+- **XLS** : limité à 65 536 lignes × 256 colonnes (erreur explicite au-delà). Le lecteur XLS (xlrd) ne donne pas accès au texte des formules : XLS → XLSX/ODS conserve les **valeurs calculées** (avertissement affiché) ; XLSX/ODS → XLS écrit bien les formules. Les écrivains XLS n'ont pas de cache de résultat : Excel/LibreOffice recalculent à l'ouverture.
+- Conservés : valeurs, types (nombres, dates, heures, booléens, erreurs), formules (XLSX↔ODS traduites), feuilles multiples, gras/italique/souligné, couleurs, polices, remplissages, bordures, alignements, retour à la ligne, formats numériques/dates courants, cellules fusionnées, largeurs de colonnes, hauteurs de lignes. **Non conservés** : graphiques, images, mises en forme conditionnelles, validations de données, liens, couleurs « thème » d'Office (non résolues), volets figés.
+- Au-delà de 8 Mo (XLSX/ODS), conversion **en flux** (mémoire plate, ≈ 90 Mo de pointe mesurés pour 3 M de cellules ; 25 à 70 s pour 300 000 lignes × 10 colonnes) : valeurs uniquement, sans styles ni formules (avertissement affiché).
+
+**PDF → DOCX**
+- Reconstruction par flux : titres, paragraphes, puces, images en ligne et vrais tableaux. Pas de reproduction au point près des mises en page libres : textes en colonnes multiples réordonnés par heuristique simple, zones de texte flottantes, formes vectorielles, notes de bas de page et formules ne sont pas reproduits. Les polices absentes sont substituées par Word.
+- Tableaux : détectés quand ils ont des bordures (vectorielles ou lignes d'un scan) ou des colonnes nettement alignées ; un tableau sans aucune bordure ni alignement régulier n'est pas détecté. Les cellules fusionnées sont déduites des bordures manquantes.
+- **OCR** : qualité dépendante du scan (résolution, inclinaison — **pas de redressement automatique** —, contraste). Vérifiez chiffres et caractères spéciaux. Texte arabe/RTL de PDF : extrait tel que stocké dans le PDF (l'ordre visuel peut nécessiter une relecture).
+- DOCX → PDF : rendu du texte et de la structure (titres, gras/italique/souligné, alignement, tableaux) ; images, en-têtes/pieds de page et polices personnalisées non reproduits. PDF arabe généré : lettres liées, paragraphe aligné à gauche.
+
+**Flux Conversion → Compression**
+- Le bouton **Compresser** n'est actif que pour les formats compressibles (images JPG/PNG/WEBP/TIFF, PDF, audio, vidéo) ; pour DOCX, TXT, tableurs, ZIP il est grisé avec une explication (Télécharger reste disponible). Le fichier transféré reste sur le serveur (lien physique, aucune copie dans le navigateur) et suit la même durée de vie que les autres fichiers, **prolongée à chaque utilisation** ; il est retrouvé après un rechargement de page tant qu'il n'a pas expiré.
+
+**Général**
+- Compression : le gain dépend du contenu ; BMP, DOCX et TXT ne sont pas compressibles ; WAV/FLAC (sans perte) ne se réduisent que par ré-échantillonnage ; la **taille cible** est une approximation (statut « atteinte / non atteinte » affiché).
 - « Recadrage libre » = ratio personnalisé (largeur × hauteur saisies) : react-easy-crop n'offre pas de rectangle totalement libre.
 - TIFF ne s'affiche pas dans l'éditeur d'images (aucun navigateur ne l'affiche) : convertissez-le d'abord.
 - MOV/MKV peuvent ne pas être lisibles dans l'aperçu de certains navigateurs ; la découpe fonctionne quand même.

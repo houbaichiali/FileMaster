@@ -1,8 +1,8 @@
-import { File as FileIcon, FileText, Film, Image as ImageIcon, Music } from 'lucide-react'
+import { File as FileIcon, FileText, Film, Image as ImageIcon, Music, Table2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Kind } from '../services/api'
 
-export const KIND_ICON = { image: ImageIcon, document: FileText, audio: Music, video: Film }
+export const KIND_ICON = { image: ImageIcon, document: FileText, spreadsheet: Table2, audio: Music, video: Film }
 
 interface Props { kind: Kind; format: string; src?: string; name: string; previewable?: boolean }
 

@@ -15,6 +15,7 @@ import pymupdf
 from docx.table import Table
 from docx.text.paragraph import Paragraph
 
+from app.core.config import get_settings
 from app.core.errors import AppError
 
 _XML_ILLEGAL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
@@ -53,36 +54,42 @@ def _open_docx(path: Path) -> "docx.document.Document":
 
 
 # ---- extraction -------------------------------------------------------------------------------
-def pdf_to_txt(src: Path, out: Path) -> dict:
+def pdf_to_txt(src: Path, out: Path, on_progress=None) -> dict:
+    from . import pdf_layout
     doc = _open_pdf(src)
-    pages = [p.get_text("text").strip() for p in doc]
-    doc.close()
+    pages, warnings, langs, ocr_pages = [], [], None, 0
+    try:
+        for i, page in enumerate(doc):
+            text = page.get_text("text").strip()
+            if not text and pdf_layout.page_needs_ocr(page):  # scanned page: read it with OCR
+                langs = pdf_layout.ocr_available() if langs is None else langs
+                ocr_pages += 1
+                if ocr_pages > get_settings().ocr_max_pages:
+                    raise AppError("ocr_page_limit", 422, max=get_settings().ocr_max_pages)
+                if langs:
+                    odoc, _ = pdf_layout.ocr_page(page, langs)
+                    text = odoc[0].get_text("text").strip()
+                    text = text if pdf_layout.meaningful(text) else ""
+                    odoc.close()
+                else:
+                    warnings.append("ocr_unavailable")
+            pages.append(text)
+            if on_progress:
+                on_progress((i + 1) / len(doc))
+        n = len(pages)
+    finally:
+        doc.close()
     if not any(pages):
         raise AppError("no_text_in_pdf", 422)
+    if ocr_pages and langs:
+        warnings.append("ocr_used")
     out.write_text("\n\n".join(pages) + "\n", encoding="utf-8")
-    return {"pages": len(pages)}
+    return {"pages": n, "ocr_pages": ocr_pages if langs else 0, "warnings": list(dict.fromkeys(warnings))}
 
 
-def pdf_to_docx(src: Path, out: Path) -> dict:
-    doc = _open_pdf(src)
-    d = docx.Document()
-    found = False
-    for index, page in enumerate(doc):
-        if index:
-            d.add_page_break()
-        for block in page.get_text("blocks", sort=True):
-            if block[6] != 0:
-                continue
-            text = _clean(" ".join(block[4].split()))
-            if text:
-                found = True
-                d.add_paragraph(text)
-    pages = len(doc)
-    doc.close()
-    if not found:
-        raise AppError("no_text_in_pdf", 422)
-    d.save(str(out))
-    return {"pages": pages}
+def pdf_to_docx(src: Path, out: Path, on_progress=None) -> dict:
+    from . import pdf_docx
+    return pdf_docx.convert(src, out, on_progress)
 
 
 def docx_to_txt(src: Path, out: Path) -> dict:
@@ -175,12 +182,12 @@ def docx_to_pdf(src: Path, out: Path) -> dict:
     return {"pages": _html_to_pdf("".join(parts) or "<p>&nbsp;</p>", out)}
 
 
-def convert(src_fmt: str, target: str, src: Path, out: Path) -> dict:
+def convert(src_fmt: str, target: str, src: Path, out: Path, on_progress=None) -> dict:
     fn = {("pdf", "txt"): pdf_to_txt, ("pdf", "docx"): pdf_to_docx, ("docx", "txt"): docx_to_txt,
           ("docx", "pdf"): docx_to_pdf, ("txt", "docx"): txt_to_docx, ("txt", "pdf"): txt_to_pdf}.get((src_fmt, target))
     if fn is None:
         raise AppError("unsupported_conversion", 400)
-    return fn(src, out)
+    return fn(src, out, on_progress) if fn in (pdf_to_txt, pdf_to_docx) else fn(src, out)
 
 
 # ---- PDF compression ----------------------------------------------------------------------------

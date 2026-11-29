@@ -8,6 +8,7 @@ afterEach(async () => {
   cleanup()
   clearRecent()
   localStorage.clear()
+  sessionStorage.clear()
   document.documentElement.setAttribute('data-theme', 'light')
   await i18n.changeLanguage('fr')
 })

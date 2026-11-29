@@ -1,5 +1,6 @@
 """Isolated per-file / per-job working directories with TTL cleanup."""
 import json
+import os
 import shutil
 import threading
 import time
@@ -32,10 +33,19 @@ def write_meta(item_id: str, meta: dict) -> None:
     (dir_for(item_id) / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
 
 
+def touch(item_id: str) -> None:
+    """Sliding expiration: anything still in use is never swept by the TTL cleanup."""
+    try:
+        os.utime(dir_for(item_id), None)
+    except OSError:
+        pass
+
+
 def read_meta(item_id: str) -> dict:
     path = dir_for(item_id) / "meta.json"
     if not path.is_file():
         raise AppError("file_not_found", 404)
+    touch(item_id)
     return json.loads(path.read_text(encoding="utf-8"))
 
 

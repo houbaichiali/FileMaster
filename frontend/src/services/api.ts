@@ -1,4 +1,4 @@
-export type Kind = 'image' | 'document' | 'audio' | 'video'
+export type Kind = 'image' | 'document' | 'spreadsheet' | 'audio' | 'video'
 
 export interface FileMeta {
   id: string
@@ -9,6 +9,7 @@ export interface FileMeta {
   info: { width?: number; height?: number; duration?: number; has_video?: boolean; has_audio?: boolean; pages?: number }
   targets: string[]
   previewable: boolean
+  compressible?: boolean
 }
 
 export interface JobResult {
@@ -21,6 +22,9 @@ export interface JobResult {
   saved_bytes: number
   saved_percent: number
   previewable: boolean
+  kind: Kind
+  compressible: boolean
+  warnings: string[]
   details: Record<string, unknown>
 }
 
@@ -106,6 +110,8 @@ export async function startJob(endpoint: Endpoint, body: Record<string, unknown>
 export const getJob = (id: string) => request<Job>(`/jobs/${id}`)
 export const getFormats = () => request<FormatsInfo>('/formats')
 export const getHealth = () => request<{ status: string; ffmpeg: boolean; ffprobe: boolean }>('/health')
+export const getFile = (id: string) => request<FileMeta>(`/files/${id}`)
+export const adoptJob = (jobId: string) => request<FileMeta>(`/jobs/${jobId}/adopt`, { method: 'POST' })
 export const deleteFile = (id: string) => request<void>(`/files/${id}`, { method: 'DELETE' })
 
 export const sourcePreviewUrl = (fileId: string) => `${BASE}/files/${fileId}/preview`

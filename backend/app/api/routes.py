@@ -3,17 +3,16 @@ from pathlib import Path
 
 from fastapi import APIRouter, UploadFile
 from fastapi.responses import FileResponse
-from PIL import Image
 
 from app.api.schemas import CompressRequest, ConvertRequest, ImageEditRequest, TrimRequest
 from app.core.config import get_settings
 from app.core.errors import AppError
-from app.core.formats import CONVERSIONS, MIME, PREVIEWABLE, kind_of, normalize
-from app.core.security import detect_format, sanitize_filename, valid_id
+from app.core.formats import CONVERSIONS, MIME, PREVIEWABLE, normalize
+from app.core.security import sanitize_filename, valid_id
 from app.services import operations as ops
+from app.services.files import register
 from app.services.jobs import get_manager
 from app.utils import storage
-from app.utils.ffmpeg import probe
 
 router = APIRouter(prefix="/api")
 
@@ -54,40 +53,7 @@ async def upload(file: UploadFile):
                 fh.write(chunk)
         if size == 0:
             raise AppError("empty_file", 422)
-        fmt = detect_format(tmp, name)
-        src = folder / f"source.{fmt}"
-        tmp.rename(src)
-        kind, info = kind_of(fmt), {}
-        if kind in ("audio", "video"):
-            info = probe(src)
-            if kind == "video" and not info["has_video"]:
-                raise AppError("no_video_stream", 422)
-        elif kind == "image":
-            Image.MAX_IMAGE_PIXELS = s.max_image_pixels
-            try:
-                with Image.open(src) as im:
-                    info = {"width": im.width, "height": im.height}
-            except Image.DecompressionBombError:
-                raise AppError("image_too_large", 413)
-            except Exception:
-                raise AppError("invalid_image", 422)
-            if info["width"] * info["height"] > s.max_image_pixels:
-                raise AppError("image_too_large", 413)
-        elif fmt == "pdf":
-            import pymupdf
-            try:
-                with pymupdf.open(src) as doc:
-                    if doc.needs_pass:
-                        raise AppError("pdf_encrypted", 422)
-                    info = {"pages": len(doc)}
-            except AppError:
-                raise
-            except Exception:
-                raise AppError("invalid_document", 422)
-        meta = {"id": file_id, "original_name": name, "format": fmt, "kind": kind, "size": size, "info": info,
-                "targets": CONVERSIONS[fmt], "previewable": fmt in PREVIEWABLE}
-        storage.write_meta(file_id, meta)
-        return meta
+        return register(file_id, tmp, name, size)
     except BaseException:
         storage.delete(file_id)
         raise
@@ -99,6 +65,11 @@ def preview_source(file_id: str):
     if meta["format"] not in PREVIEWABLE:
         raise AppError("preview_not_available", 415)
     return _serve(storage.source_path(meta), meta["format"], meta["original_name"], inline=True)
+
+
+@router.get("/files/{file_id}")
+def file_info(file_id: str):
+    return storage.read_meta(valid_id(file_id))
 
 
 @router.delete("/files/{file_id}", status_code=204)
@@ -162,7 +133,29 @@ def _finished(job_id: str):
     job = get_manager().get(valid_id(job_id))
     if job.state != "done" or job.out_path is None or not job.out_path.is_file():
         raise AppError("result_not_ready", 409)
+    storage.touch(job.id)
     return job
+
+
+@router.post("/jobs/{job_id}/adopt")
+def adopt(job_id: str):
+    """Turn a finished job's output into a regular source file (no re-upload) so another tool can work on it."""
+    job = _finished(job_id)
+    if job.adopted:
+        try:
+            return storage.read_meta(job.adopted)  # idempotent: a double click does not duplicate the file
+        except AppError:
+            job.adopted = None
+    file_id = storage.new_id()
+    folder = storage.dir_for(file_id, create=True)
+    try:
+        meta = register(file_id, job.out_path, job.result["filename"], job.out_path.stat().st_size)
+    except BaseException:
+        storage.delete(file_id)
+        raise
+    job.adopted = file_id
+    storage.touch(job.id)
+    return meta
 
 
 @router.get("/jobs/{job_id}/download")

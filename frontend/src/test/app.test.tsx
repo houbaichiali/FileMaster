@@ -101,7 +101,7 @@ describe('upload and conversion workflow', () => {
     m.uploadFile.mockResolvedValue(imageMeta)
     m.startJob.mockResolvedValue('c'.repeat(32))
     m.pollJob.mockImplementation(async (_id, onUpdate) => {
-      const job = { id: 'c'.repeat(32), kind: 'convert', state: 'done' as const, progress: 1, error: null, result: { filename: 'photo.jpg', original_name: 'photo.png', format: 'jpg', mime: 'image/jpeg', size: 51200, original_size: 204800, saved_bytes: 153600, saved_percent: 75, previewable: true, details: { quality: 92 } } }
+      const job = { id: 'c'.repeat(32), kind: 'convert', state: 'done' as const, progress: 1, error: null, result: { filename: 'photo.jpg', original_name: 'photo.png', format: 'jpg', mime: 'image/jpeg', size: 51200, original_size: 204800, saved_bytes: 153600, saved_percent: 75, previewable: true, kind: 'image' as const, compressible: true, warnings: [], details: { quality: 92 } } }
       onUpdate(job)
       return job
     })

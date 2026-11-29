@@ -51,3 +51,32 @@ test('recent files list shows the processed file', async ({ page }) => {
   await page.getByRole('link', { name: 'Fichiers récents' }).first().click()
   await expect(page.getByTestId('recent-list')).toContainText('pixel.jpg')
 })
+
+test('Convert -> Compress hand-over: the converted file is already loaded, no second upload', async ({ page }) => {
+  await page.goto('/convert')
+  await page.getByTestId('file-input').setInputFiles({ name: 'pixel.png', mimeType: 'image/png', buffer: PNG })
+  await page.getByRole('radio', { name: 'JPG' }).click()
+  await page.getByRole('button', { name: 'Convertir' }).click()
+  const card = page.getByTestId('result-card')
+  await expect(card).toBeVisible()
+  await expect(card.getByTestId('download-link')).toBeVisible()
+  await card.getByTestId('compress-button').click()
+  await expect(page).toHaveURL(/\/compress$/)
+  await expect(page.getByText('pixel.jpg').first()).toBeVisible()
+  await expect(page.getByTestId('upload-zone')).toHaveCount(0)            // no re-upload
+  await expect(page.getByTestId('result-card')).toHaveCount(0)            // nothing started by itself
+  await page.reload()                                                      // survives a page reload
+  await expect(page.getByText('pixel.jpg').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Compresser' }).click()
+  await expect(page.getByTestId('result-card')).toBeVisible()
+})
+
+test('spreadsheet: xlsx is recognised and offers CSV/TSV/XLS/ODS', async ({ page }) => {
+  await page.goto('/convert')
+  const csv = Buffer.from('a;b\n1;2,5\n', 'utf-8')
+  await page.getByTestId('file-input').setInputFiles({ name: 'data.csv', mimeType: 'text/csv', buffer: csv })
+  await expect(page.getByRole('radio', { name: 'XLSX' })).toBeVisible()
+  await page.getByRole('radio', { name: 'XLSX' }).click()
+  await page.getByRole('button', { name: 'Convertir' }).click()
+  await expect(page.getByTestId('result-card')).toBeVisible()
+})

@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     ffmpeg_timeout_s: int = Field(900, ge=5)
     max_workers: int = Field(2, ge=1, le=16)
     max_image_pixels: int = 100_000_000
+    ocr_langs: str = "fra+eng+ara"  # intersected with the Tesseract languages actually installed
+    ocr_dpi: int = Field(300, ge=100, le=600)
+    ocr_max_pages: int = Field(100, ge=1)
+    spreadsheet_stream_mb: int = Field(8, ge=0)  # larger spreadsheets are converted in values-only streaming mode
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     ffmpeg_path: str = "ffmpeg"
     ffprobe_path: str = "ffprobe"

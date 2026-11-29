@@ -23,6 +23,7 @@ class Job:
     error: dict | None = None
     result: dict | None = None
     out_path: Path | None = None
+    adopted: str | None = None  # file id created from this job's output (see /jobs/{id}/adopt)
     created: float = field(default_factory=time.time)
 
     def set_progress(self, value: float) -> None:

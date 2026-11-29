@@ -25,7 +25,7 @@ export default function DashboardPage() {
   const navigate = useNavigate()
   const actions = file ? [
     file.targets.length > 0 && { to: '/convert', label: t('nav.convert') },
-    (file.kind !== 'document' || file.format === 'pdf') && { to: '/compress', label: t('nav.compress') },
+    file.kind !== 'spreadsheet' && (file.kind !== 'document' || file.format === 'pdf') && { to: '/compress', label: t('nav.compress') },
     file.kind === 'image' && { to: '/image', label: t('nav.image') },
     file.kind === 'audio' && { to: '/audio', label: t('nav.audio') },
     file.kind === 'video' && { to: '/video', label: t('nav.video') },
@@ -50,7 +50,7 @@ export default function DashboardPage() {
               </div>
             </GlassCard>
           </>
-        ) : <FileUploadZone accept={KINDS} onUploaded={setFile} />}
+        ) : <FileUploadZone accept={KINDS} onUploaded={(f) => setFile(f)} />}
       </section>
 
       <section aria-labelledby="tools-h">
