@@ -1,0 +1,205 @@
+
+> filemaster-frontend@1.0.0 test:e2e
+> node scripts/test-e2e.mjs --reporter=list
+
+vite v5.4.8 building for production...
+transforming...
+✓ 1988 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                 1.28 kB │ gzip:   0.62 kB
+dist/assets/index-DBN-vWB2.css                 18.58 kB │ gzip:   4.96 kB
+dist/assets/useSettings--LtEf3KA.js             0.26 kB │ gzip:   0.21 kB
+dist/assets/Field-3M3jkvPG.js                   0.27 kB │ gzip:   0.21 kB
+dist/assets/useToolFile-B3Z5HSFf.js             0.29 kB │ gzip:   0.22 kB
+dist/assets/x-B2ElZYrV.js                       0.32 kB │ gzip:   0.25 kB
+dist/assets/download-31LyJg7a.js                0.43 kB │ gzip:   0.32 kB
+dist/assets/ToolHeader-N1h8IeHC.js              0.47 kB │ gzip:   0.30 kB
+dist/assets/AudioEditorPage-D7iH9hLa.js         0.47 kB │ gzip:   0.32 kB
+dist/assets/VideoEditorPage-ri_9wi9D.js         0.47 kB │ gzip:   0.32 kB
+dist/assets/FloatingActionButton-Bjb0bsxF.js    0.67 kB │ gzip:   0.43 kB
+dist/assets/Segmented-BjSUKFjS.js               0.76 kB │ gzip:   0.47 kB
+dist/assets/ConvertPage-D0tCkFuh.js             2.64 kB │ gzip:   1.26 kB
+dist/assets/SettingsPage-YgHnavHo.js            2.81 kB │ gzip:   1.01 kB
+dist/assets/useProcessing-CGfekTVj.js           5.92 kB │ gzip:   2.34 kB
+dist/assets/CompressPage-Bus1DLOT.js            6.07 kB │ gzip:   2.14 kB
+dist/assets/OrganizePage-DiwOGc5i.js            7.11 kB │ gzip:   2.46 kB
+dist/assets/RecentPage-CLvXlhyu.js              7.11 kB │ gzip:   3.08 kB
+dist/assets/ImageEditorPage-BlYkUlZn.js        32.37 kB │ gzip:  10.14 kB
+dist/assets/TrimEditor-wwMT9Z6u.js             53.94 kB │ gzip:  16.09 kB
+dist/assets/index-wvCS8Iru.js                 410.08 kB │ gzip: 135.11 kB
+✓ built in 12.20s
+INFO:     Started server process [8584]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:55634 - "GET /api/health HTTP/1.1" 200 OK
+
+Running 22 tests using 2 workers
+
+(node:7048) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1836) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7048) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1836) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+INFO:     127.0.0.1:55684 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55685 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55687 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55690 - "GET /api/formats HTTP/1.1" 200 OK
+  ok 1 [mobile] › filemaster.spec.ts:6:1 › language switch applies RTL for Arabic and persists after reload (3.6s)
+  ok 2 [chromium] › filemaster.spec.ts:6:1 › language switch applies RTL for Arabic and persists after reload (3.8s)
+INFO:     127.0.0.1:55696 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55701 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55703 - "GET /api/formats HTTP/1.1" 200 OK
+  ok 3 [mobile] › filemaster.spec.ts:21:1 › theme switch persists and has no flash on reload (2.3s)
+INFO:     127.0.0.1:55707 - "GET /api/formats HTTP/1.1" 200 OK
+  ok 4 [chromium] › filemaster.spec.ts:21:1 › theme switch persists and has no flash on reload (2.7s)
+INFO:     127.0.0.1:55713 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55716 - "POST /api/upload HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55717 - "GET /api/files/d49890aa2d5d4da89099cc77d90a4b7a/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55724 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55728 - "POST /api/upload HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55729 - "GET /api/files/c6bef3a1a1a046e88f511a730ce58dad/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55732 - "POST /api/convert HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:55733 - "GET /api/jobs/53bae09af0594abbaa7ca6846aff001f HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55734 - "POST /api/convert HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:55735 - "GET /api/jobs/1d2e74140e1842f59718522a6e10ffde HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55737 - "GET /api/jobs/53bae09af0594abbaa7ca6846aff001f HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55739 - "GET /api/jobs/53bae09af0594abbaa7ca6846aff001f/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55743 - "GET /api/jobs/53bae09af0594abbaa7ca6846aff001f/download HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55745 - "GET /api/jobs/1d2e74140e1842f59718522a6e10ffde HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55747 - "GET /api/jobs/1d2e74140e1842f59718522a6e10ffde/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55749 - "GET /api/jobs/1d2e74140e1842f59718522a6e10ffde/download HTTP/1.1" 200 OK
+  ok 6 [chromium] › filemaster.spec.ts:29:1 › upload a PNG, convert it to WebP and download the result (3.3s)
+  ok 5 [mobile] › filemaster.spec.ts:29:1 › upload a PNG, convert it to WebP and download the result (4.2s)
+INFO:     127.0.0.1:55762 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55763 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55766 - "POST /api/upload HTTP/1.1" 415 Unsupported Media Type
+INFO:     127.0.0.1:55767 - "POST /api/upload HTTP/1.1" 415 Unsupported Media Type
+  ok 8 [mobile] › filemaster.spec.ts:39:1 › a disguised file is rejected with a translated message (956ms)
+  ok 7 [chromium] › filemaster.spec.ts:39:1 › a disguised file is rejected with a translated message (1.3s)
+INFO:     127.0.0.1:55774 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55775 - "POST /api/upload HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55776 - "GET /api/files/f265eb0d3b9f4dcc9bceaf171fa1dd60/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55783 - "POST /api/convert HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:55784 - "GET /api/jobs/bae6d84de81e461bab0825e1f73f3239 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55788 - "GET /api/jobs/bae6d84de81e461bab0825e1f73f3239 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55790 - "GET /api/jobs/bae6d84de81e461bab0825e1f73f3239/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55793 - "GET /api/jobs/bae6d84de81e461bab0825e1f73f3239 HTTP/1.1" 200 OK
+  ok 10 [chromium] › filemaster.spec.ts:45:1 › recent files list shows the processed file (2.7s)
+INFO:     127.0.0.1:55807 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55808 - "POST /api/upload HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55809 - "GET /api/files/5aa9e369101040d098bdc003ed55d763/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55812 - "POST /api/convert HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:55813 - "GET /api/jobs/4687f17b52d246d39951c75a044f09c4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55817 - "GET /api/jobs/4687f17b52d246d39951c75a044f09c4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55819 - "GET /api/jobs/4687f17b52d246d39951c75a044f09c4/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55825 - "POST /api/jobs/4687f17b52d246d39951c75a044f09c4/adopt HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55831 - "GET /api/files/097b3f38060f411cbe0941c3bcebd1db HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55834 - "POST /api/compress HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:55835 - "GET /api/jobs/21d7a0ef8db0443480545bbd4cf3c49c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55837 - "GET /api/jobs/21d7a0ef8db0443480545bbd4cf3c49c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55840 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55841 - "GET /api/jobs/21d7a0ef8db0443480545bbd4cf3c49c/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55852 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55854 - "POST /api/upload HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55855 - "GET /api/files/126709c064404fdeb765d68274328213/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55856 - "POST /api/convert HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:55857 - "GET /api/jobs/b064d6ebd72549f5aab0e50f40d7095a HTTP/1.1" 200 OK
+  ok 11 [chromium] › filemaster.spec.ts:55:1 › Convert -> Compress hand-over: the converted file is already loaded, no second upload (5.6s)
+INFO:     127.0.0.1:55863 - "GET /api/jobs/b064d6ebd72549f5aab0e50f40d7095a HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55865 - "GET /api/jobs/b064d6ebd72549f5aab0e50f40d7095a/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55871 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55872 - "POST /api/upload HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55875 - "GET /api/jobs/b064d6ebd72549f5aab0e50f40d7095a HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55878 - "POST /api/convert HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:55879 - "GET /api/jobs/50c0827678ad4292849b3a400a80e0fb HTTP/1.1" 200 OK
+  ok 9 [mobile] › filemaster.spec.ts:45:1 › recent files list shows the processed file (10.2s)
+INFO:     127.0.0.1:55882 - "GET /api/jobs/50c0827678ad4292849b3a400a80e0fb HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55886 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55887 - "POST /api/upload HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55888 - "GET /api/files/39fda58a87e64ae097ef4c042c33c3de/preview HTTP/1.1" 200 OK
+  ok 12 [chromium] › filemaster.spec.ts:74:1 › spreadsheet: xlsx is recognised and offers CSV/TSV/XLS/ODS (2.8s)
+INFO:     127.0.0.1:55889 - "POST /api/convert HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:55890 - "GET /api/jobs/7e23854f129644538aefe68364f0036c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55900 - "GET /api/jobs/7e23854f129644538aefe68364f0036c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55902 - "GET /api/jobs/7e23854f129644538aefe68364f0036c/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55904 - "POST /api/upload HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55906 - "POST /api/organize HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:55907 - "GET /api/jobs/57bc4ea30ce04d23b60a901e71a5baec HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55909 - "POST /api/jobs/7e23854f129644538aefe68364f0036c/adopt HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55913 - "GET /api/jobs/57bc4ea30ce04d23b60a901e71a5baec HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55917 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55918 - "GET /api/files/54cd87e75aae44fd8ca3f0d524a1930f HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55919 - "POST /api/compress HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:55920 - "GET /api/jobs/b033e8a5124a443a9c2bb2e346b66e1c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55922 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55921 - "GET /api/jobs/b033e8a5124a443a9c2bb2e346b66e1c/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55924 - "GET /api/jobs/57bc4ea30ce04d23b60a901e71a5baec/download HTTP/1.1" 200 OK
+  ok 13 [mobile] › filemaster.spec.ts:55:1 › Convert -> Compress hand-over: the converted file is already loaded, no second upload (4.0s)
+INFO:     127.0.0.1:55935 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55936 - "POST /api/upload HTTP/1.1" 200 OK
+  ok 14 [chromium] › filemaster.spec.ts:84:1 › Organizer uploads a file, creates a real ZIP and offers it for download (4.3s)
+INFO:     127.0.0.1:55937 - "POST /api/convert HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:55938 - "GET /api/jobs/f914d6edd4624563bcef261bcc414a02 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55939 - "GET /api/jobs/f914d6edd4624563bcef261bcc414a02 HTTP/1.1" 200 OK
+  ok 15 [mobile] › filemaster.spec.ts:74:1 › spreadsheet: xlsx is recognised and offers CSV/TSV/XLS/ODS (2.6s)
+INFO:     127.0.0.1:55949 - "POST /api/upload HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55950 - "POST /api/organize HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:55951 - "GET /api/jobs/6c1d0a09ba7f4522b20ee9448048ee91 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55954 - "GET /api/jobs/6c1d0a09ba7f4522b20ee9448048ee91 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55955 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55957 - "GET /api/jobs/6c1d0a09ba7f4522b20ee9448048ee91/download HTTP/1.1" 200 OK
+  ok 17 [mobile] › filemaster.spec.ts:84:1 › Organizer uploads a file, creates a real ZIP and offers it for download (2.4s)
+  -  18 [mobile] › filemaster.spec.ts:98:1 › Organizer uploads a 34 MiB file through the resumable chunk path
+INFO:     127.0.0.1:56023 - "POST /api/upload HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56024 - "POST /api/upload HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56025 - "POST /api/organize HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:56026 - "GET /api/jobs/953901d65ba0413ca7937f4b7b7b3654 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56032 - "GET /api/jobs/953901d65ba0413ca7937f4b7b7b3654 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56034 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56037 - "GET /api/jobs/953901d65ba0413ca7937f4b7b7b3654/download HTTP/1.1" 200 OK
+  ok 19 [mobile] › filemaster.spec.ts:114:1 › Organizer combines CSV and TSV rows into a real XLSX workbook (14.0s)
+INFO:     127.0.0.1:56045 - "POST /api/upload HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56048 - "POST /api/organize HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:56049 - "GET /api/jobs/9b42803925994c139c0b20cd47fc030f HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56052 - "GET /api/jobs/9b42803925994c139c0b20cd47fc030f HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56053 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56055 - "GET /api/jobs/9b42803925994c139c0b20cd47fc030f/download HTTP/1.1" 200 OK
+  ok 20 [mobile] › filemaster.spec.ts:131:1 › Organizer splits chosen table row ranges into separate CSV files (3.1s)
+INFO:     127.0.0.1:56065 - "POST /api/upload-sessions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56067 - "PUT /api/upload-sessions/c7a779631bac45fe82736b8aa0b40605 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56069 - "PUT /api/upload-sessions/c7a779631bac45fe82736b8aa0b40605 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56072 - "PUT /api/upload-sessions/c7a779631bac45fe82736b8aa0b40605 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56075 - "PUT /api/upload-sessions/c7a779631bac45fe82736b8aa0b40605 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56079 - "PUT /api/upload-sessions/c7a779631bac45fe82736b8aa0b40605 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56083 - "POST /api/organize HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:56085 - "GET /api/jobs/b331351f20fe4a15a13530aef60fd4b2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56089 - "GET /api/jobs/b331351f20fe4a15a13530aef60fd4b2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56091 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56099 - "GET /api/jobs/b331351f20fe4a15a13530aef60fd4b2/download HTTP/1.1" 200 OK
+  ok 16 [chromium] › filemaster.spec.ts:98:1 › Organizer uploads a 34 MiB file through the resumable chunk path (24.4s)
+INFO:     127.0.0.1:56107 - "POST /api/upload HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56108 - "POST /api/upload HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56111 - "POST /api/organize HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:56112 - "GET /api/jobs/a4c53f4197ca4cfa9d35e3290c2b58b3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56119 - "GET /api/jobs/a4c53f4197ca4cfa9d35e3290c2b58b3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56121 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56132 - "GET /api/jobs/a4c53f4197ca4cfa9d35e3290c2b58b3/download HTTP/1.1" 200 OK
+  ok 21 [chromium] › filemaster.spec.ts:114:1 › Organizer combines CSV and TSV rows into a real XLSX workbook (4.0s)
+INFO:     127.0.0.1:56140 - "POST /api/upload HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56155 - "POST /api/organize HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:56156 - "GET /api/jobs/8524a70a2b4c4d63b3993a8d2cf83cd3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56159 - "GET /api/jobs/8524a70a2b4c4d63b3993a8d2cf83cd3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56160 - "GET /api/formats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56162 - "GET /api/jobs/8524a70a2b4c4d63b3993a8d2cf83cd3/download HTTP/1.1" 200 OK
+  ok 22 [chromium] › filemaster.spec.ts:131:1 › Organizer splits chosen table row ranges into separate CSV files (4.7s)
+
+  Slow test file: [chromium] › filemaster.spec.ts (59.6s)
+  Slow test file: [mobile] › filemaster.spec.ts (47.8s)
+  Consider splitting slow test files to speed up parallel execution
+  1 skipped
+  21 passed (1.1m)

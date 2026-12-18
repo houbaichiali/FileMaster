@@ -12,6 +12,7 @@ const AudioEditorPage = lazy(() => import('./pages/AudioEditorPage'))
 const VideoEditorPage = lazy(() => import('./pages/VideoEditorPage'))
 const RecentPage = lazy(() => import('./pages/RecentPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+const OrganizePage = lazy(() => import('./pages/OrganizePage'))
 
 export function AppRoutes() {
   return (
@@ -26,6 +27,7 @@ export function AppRoutes() {
           <Route path="video" element={<VideoEditorPage />} />
           <Route path="recent" element={<RecentPage />} />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="organize" element={<OrganizePage />} />
           <Route path="*" element={<DashboardPage />} />
         </Route>
       </Routes>

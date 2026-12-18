@@ -13,6 +13,7 @@ Interface « verre dépoli » strictement monochrome (mode clair *nuage blanc*, 
 | Domaine | Ce qui est implémenté |
 |---|---|
 | Conversion | Images JPG/PNG/WEBP/BMP/TIFF · **Tableurs CSV/TSV/XLS/XLSX/ODS (toutes les paires)** · PDF→TXT/DOCX · DOCX→PDF/TXT · TXT→PDF/DOCX · Audio MP3/WAV/AAC/FLAC/OGG/M4A · Vidéo MP4/MOV/WEBM/MKV · extraction de la bande son d'une vidéo |
+| Organiser les fichiers | Jusqu’à 50 fichiers par opération. PDF : fusion, extraction de pages et division en fichiers. Tableurs CSV/TSV/XLS/XLSX/ODS : assemblage vertical ou côte à côte (avec séparateur facultatif), confirmation et alignement si les en-têtes diffèrent, détection des tableaux séparés par des lignes/colonnes vides, export par feuille ou par fichier, division par plages. Les fichiers séparés sont regroupés dans un ZIP. |
 | PDF → DOCX | Les tableaux deviennent de **vrais tableaux Word modifiables** (cellules fusionnées horizontales/verticales, largeurs, hauteurs, bordures, couleurs de fond, alignements, tableaux sur plusieurs pages avec en-tête répété) ; titres, paragraphes mis en forme, puces et images conservés ; **OCR** (Tesseract) pour les pages numérisées |
 | Conversion → Compression | Après une conversion : **Télécharger** (direct) ou **Compresser** (redirige vers la page Compression avec le fichier converti déjà chargé, sans nouvel envoi ; la compression ne démarre que sur votre demande) |
 | Compression | 4 niveaux (faible → maximale) pour images, PDF, audio, vidéo ; qualité, redimensionnement, débit, résolution, codec (H.264/H.265/VP9), format de sortie ; **taille cible** (best effort, non garantie) ; tailles avant/après et % gagné |
@@ -56,7 +57,6 @@ Placez un reverse proxy HTTPS devant (voir `frontend/nginx.conf`). **L'applicati
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `FILEMASTER_MAX_UPLOAD_MB` | 200 | Taille maximale d'un envoi (aussi appliquée côté interface) |
 | `FILEMASTER_FILE_TTL_MINUTES` | 60 | Durée de vie des fichiers temporaires |
 | `FILEMASTER_FFMPEG_TIMEOUT_S` | 900 | Délai maximal d'un traitement FFmpeg |
 | `FILEMASTER_MAX_WORKERS` | 2 | Traitements simultanés |
@@ -67,6 +67,8 @@ Placez un reverse proxy HTTPS devant (voir `frontend/nginx.conf`). **L'applicati
 | `FILEMASTER_SPREADSHEET_STREAM_MB` | 8 | Au-delà, les tableurs XLSX/ODS sont convertis en flux (valeurs seules) |
 | `FILEMASTER_STATIC_DIR` | vide | Si défini, l'API sert ce frontend compilé |
 | `VITE_BACKEND_URL` | `http://127.0.0.1:8000` | Cible du proxy de développement |
+
+Les téléversements n'ont pas de plafond de taille configuré par File Master. Les transferts volumineux passent par blocs reprenables ; ils nécessitent assez d'espace disque temporaire sur le serveur. Les traitements peuvent aussi être limités par les capacités du format et les ressources de la machine.
 
 ## Tests
 ```bash

@@ -20,7 +20,7 @@ export default function RecentPage() {
     entries.forEach((e) => void isJobAvailable(e.jobId).then((ok) => alive && setAvailable((a) => ({ ...a, [e.jobId]: ok }))))
     return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entries.length])
+  }, [entries])
 
   return (
     <>
@@ -38,9 +38,9 @@ export default function RecentPage() {
                     <p className="truncate font-medium" dir="auto">{e.filename}</p>
                     <p className="text-xs text-fg-2">{t(`recent.tools.${e.tool}`)} · {formatBytes(e.size, i18n.language)} · {new Date(e.date).toLocaleString(i18n.language)}</p>
                   </div>
-                  {available[e.jobId] === false
-                    ? <span className="rounded-full border border-line px-3 py-1 text-xs text-fg-2">{t('recent.expired')}</span>
-                    : <a href={jobDownloadUrl(e.jobId)} download={e.filename} className={buttonClass('primary', 'sm')}><Download size={14} aria-hidden />{t('common.download')}</a>}
+                  {available[e.jobId] === true
+                    ? <a href={jobDownloadUrl(e.jobId)} download={e.filename} className={buttonClass('primary', 'sm')}><Download size={14} aria-hidden />{t('common.download')}</a>
+                    : <span className="rounded-full border border-line px-3 py-1 text-xs text-fg-2">{t(available[e.jobId] === false ? 'recent.expired' : 'recent.checking')}</span>}
                   <button type="button" onClick={() => remove(e.jobId)} aria-label={t('recent.removeOne')} title={t('recent.removeOne')} className="rounded-full p-2 text-fg-2 hover:bg-glass"><X size={16} aria-hidden /></button>
                 </GlassCard>
               </li>

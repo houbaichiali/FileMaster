@@ -17,7 +17,6 @@ def tmp_work(tmp_path_factory):
 @pytest.fixture()
 def client(tmp_work, monkeypatch):
     monkeypatch.setenv("FILEMASTER_WORK_DIR", str(tmp_work))
-    monkeypatch.setenv("FILEMASTER_MAX_UPLOAD_MB", "20")
     from app.core.config import get_settings
     get_settings.cache_clear()
     from app.main import create_app

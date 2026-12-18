@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Level = Literal["low", "medium", "high", "maximum"]
 
@@ -57,3 +57,43 @@ class TrimRequest(Strict):
     end: float = Field(gt=0, le=10**6)
     output_format: str | None = Field(None, max_length=5)
     precise: bool = True
+
+
+class OrganizeRequest(Strict):
+    action: Literal["merge", "split", "extract", "zip", "table_merge", "table_sheets", "table_sheet_files", "table_split", "table_regions"]
+    file_ids: list[str] = Field(min_length=1, max_length=50)
+    pages: list[int] | None = Field(None, min_length=1, max_length=1000)
+    pages_per_file: int = Field(1, ge=1, le=1000)
+    output_format: Literal["csv", "tsv", "xls", "xlsx", "ods"] | None = None
+    has_header: bool = True
+    row_ranges: list[tuple[int, int]] | None = Field(None, min_length=1, max_length=50)
+    merge_axis: Literal["rows", "columns"] = "rows"
+    blank_separator: bool = False
+    allow_mismatched_headers: bool = False
+    region_output: Literal["sheets", "files"] = "sheets"
+
+    @model_validator(mode="after")
+    def validate_table_options(self):
+        if self.action.startswith("table_") and self.output_format is None:
+            raise ValueError("output_format is required for spreadsheet organization")
+        if self.action == "table_split" and not self.row_ranges:
+            raise ValueError("row_ranges is required for table splitting")
+        if self.action != "table_split" and self.row_ranges:
+            raise ValueError("row_ranges is only valid for table splitting")
+        if self.action != "table_merge" and (self.merge_axis != "rows" or self.blank_separator or self.allow_mismatched_headers):
+            raise ValueError("merge options are only valid for table merging")
+        if self.row_ranges and any(start < 1 or end < start for start, end in self.row_ranges):
+            raise ValueError("invalid row range")
+        return self
+
+
+class SpreadsheetInspectRequest(Strict):
+    file_ids: list[str] = Field(min_length=2, max_length=50)
+    output_format: Literal["csv", "tsv", "xls", "xlsx", "ods"]
+    has_header: bool = True
+
+
+class UploadSessionRequest(Strict):
+    filename: str = Field(min_length=1, max_length=255)
+    size: int = Field(gt=0)
+    upload_id: str | None = Field(None, min_length=32, max_length=32)

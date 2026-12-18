@@ -10,7 +10,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="FILEMASTER_", env_file=".env", extra="ignore")
 
-    max_upload_mb: int = Field(200, ge=1, le=5000)
+    max_queued_jobs: int = Field(16, ge=1, le=256)
     work_dir: str = ""
     file_ttl_minutes: int = Field(60, ge=1)
     cleanup_interval_s: int = Field(300, ge=5)
@@ -20,15 +20,13 @@ class Settings(BaseSettings):
     ocr_langs: str = "fra+eng+ara"  # intersected with the Tesseract languages actually installed
     ocr_dpi: int = Field(300, ge=100, le=600)
     ocr_max_pages: int = Field(100, ge=1)
+    max_pdf_pages: int = Field(1000, ge=1, le=10000)
+    max_pdf_image_pixels: int = Field(40_000_000, ge=1_000_000, le=200_000_000)
     spreadsheet_stream_mb: int = Field(8, ge=0)  # larger spreadsheets are converted in values-only streaming mode
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     ffmpeg_path: str = "ffmpeg"
     ffprobe_path: str = "ffprobe"
     static_dir: str = ""  # optional: serve a built frontend from the API container
-
-    @property
-    def max_upload_bytes(self) -> int:
-        return self.max_upload_mb * 1024 * 1024
 
     @property
     def root(self) -> Path:

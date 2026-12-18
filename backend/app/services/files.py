@@ -38,6 +38,8 @@ def inspect(src: Path, fmt: str, kind: str) -> dict:
             with pymupdf.open(src) as doc:
                 if doc.needs_pass:
                     raise AppError("pdf_encrypted", 422)
+                if len(doc) > s.max_pdf_pages:
+                    raise AppError("too_many_pages", 422, max=s.max_pdf_pages)
                 info = {"pages": len(doc)}
         except AppError:
             raise
@@ -63,8 +65,7 @@ def register(file_id: str, tmp: Path, name: str, size: int) -> dict:
 def _place(tmp: Path, dest: Path) -> None:
     """Hard-link (instant, no copy) when possible; copy otherwise. The original is left untouched."""
     import os
-    import shutil
     try:
         os.link(tmp, dest)
     except OSError:
-        shutil.copyfile(tmp, dest)
+        storage.copy_limited(tmp, dest)

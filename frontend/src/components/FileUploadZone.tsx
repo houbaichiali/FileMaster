@@ -3,7 +3,6 @@ import { AlertCircle, UploadCloud } from 'lucide-react'
 import { DragEvent, KeyboardEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useErrorText } from '../hooks/useErrorText'
-import { useFormats } from '../hooks/useFormats'
 import { ApiError, FileMeta, Kind, deleteFile, uploadFile } from '../services/api'
 import { FORMATS, KINDS, acceptAttr, upper } from '../utils/formats'
 import { cx } from '../utils/format'
@@ -15,7 +14,6 @@ interface Props { accept?: Kind[]; onUploaded: (meta: FileMeta) => void; compact
 export function FileUploadZone({ accept = KINDS, onUploaded, compact }: Props) {
   const { t } = useTranslation()
   const errorText = useErrorText()
-  const { max_upload_mb } = useFormats()
   const input = useRef<HTMLInputElement>(null)
   const [drag, setDrag] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
@@ -25,7 +23,6 @@ export function FileUploadZone({ accept = KINDS, onUploaded, compact }: Props) {
   async function handle(file: File | undefined) {
     if (!file || busy) return
     setError(null)
-    if (file.size > max_upload_mb * 1024 * 1024) return setError(t('upload.tooLarge', { mb: max_upload_mb }))
     setProgress(0)
     try {
       const meta = await uploadFile(file, setProgress)
@@ -68,7 +65,7 @@ export function FileUploadZone({ accept = KINDS, onUploaded, compact }: Props) {
           <span className="glass-strong flex h-16 w-16 items-center justify-center rounded-full"><UploadCloud size={28} aria-hidden /></span>
           <p className="text-lg font-medium">{drag ? t('upload.dropActive') : t('upload.dropTitle')}</p>
           <p className="text-sm text-fg-2">{t('upload.browse')}</p>
-          <p className="hint max-w-md">{t('upload.accepts', { formats })} · {t('upload.maxSize', { mb: max_upload_mb })}</p>
+          <p className="hint max-w-md">{t('upload.accepts', { formats })} · {t('upload.unlimitedSize')}</p>
         </GlassCard>
         <input ref={input} type="file" hidden accept={acceptAttr(accept)} data-testid="file-input" onChange={(e) => void handle(e.target.files?.[0])} />
       </motion.div>

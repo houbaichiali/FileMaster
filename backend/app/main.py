@@ -28,8 +28,8 @@ async def lifespan(_: FastAPI):
 def create_app() -> FastAPI:
     s = get_settings()
     app = FastAPI(title="FileMaster API", version="1.0.0", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
-    app.add_middleware(CORSMiddleware, allow_origins=s.origins, allow_methods=["GET", "POST", "DELETE"],
-                       allow_headers=["Content-Type"], expose_headers=["Content-Disposition"])
+    app.add_middleware(CORSMiddleware, allow_origins=s.origins, allow_methods=["GET", "POST", "PUT", "DELETE"],
+                       allow_headers=["Content-Type", "Content-Range"], expose_headers=["Content-Disposition"])
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):

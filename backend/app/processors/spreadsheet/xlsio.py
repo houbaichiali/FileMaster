@@ -21,6 +21,8 @@ _VALIGN = {0: "top", 1: "center"}
 def has_formulas(path: Path) -> bool | None:
     """Scan the BIFF stream for FORMULA records (xlrd cannot expose formula text)."""
     try:
+        if path.stat().st_size > 64 * 1024 * 1024:
+            return None
         from xlrd.compdoc import CompDoc
         mem = path.read_bytes()
         doc = CompDoc(mem, sys.stdout, 0)
@@ -68,7 +70,7 @@ def _style(book, xf_index: int, cache: dict, default_font) -> Style:
     return st
 
 
-def read(path: Path) -> Workbook:
+def read(path: Path, max_rows: int = MAX_ROWS, max_cols: int = MAX_COLS) -> Workbook:
     try:
         book = xlrd.open_workbook(str(path), formatting_info=True)
     except Exception:
@@ -78,6 +80,10 @@ def read(path: Path) -> Workbook:
     sheets = []
     try:
         for sh in book.sheets():
+            if sh.nrows > max_rows:
+                raise AppError("too_many_rows", 422, max=max_rows)
+            if sh.ncols > max_cols:
+                raise AppError("too_many_columns", 422, max=max_cols)
             grid: list[list] = []
             for r in range(sh.nrows):
                 out: list = []

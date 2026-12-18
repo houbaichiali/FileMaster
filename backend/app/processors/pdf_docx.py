@@ -43,7 +43,7 @@ def build_models(doc: pymupdf.Document, on_progress=None) -> tuple[list[L.PageMo
                 raise AppError("ocr_page_limit", 422, max=get_settings().ocr_max_pages)
             if not langs:
                 warnings.append("ocr_unavailable")
-                models.append(_page_as_picture(page))
+                models.append(L.analyze_page(page))
             else:
                 odoc, lines = L.ocr_page(page, langs)
                 try:
@@ -68,7 +68,8 @@ def build_models(doc: pymupdf.Document, on_progress=None) -> tuple[list[L.PageMo
 
 
 def _page_as_picture(page: pymupdf.Page) -> L.PageModel:
-    pix = page.get_pixmap(dpi=150, alpha=False)
+    dpi = L.bounded_render_dpi(page.rect, 150)
+    pix = page.get_pixmap(dpi=dpi, alpha=False)
     m = L.PageModel(page.rect.width, page.rect.height, margins=(36, 36, 36, 36))
     w = page.rect.width - 72
     h = w * page.rect.height / page.rect.width

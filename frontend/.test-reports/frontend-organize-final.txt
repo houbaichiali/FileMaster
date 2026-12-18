@@ -1,0 +1,18 @@
+
+> filemaster-frontend@1.0.0 test
+> node scripts/test.mjs
+
+
+ RUN  v2.1.2 C:/Users/PC/Documents/Codex/2026-12-17/we-are-continuing-development-of-file-2/work/FileMaster/frontend
+
+ ✓ src/test/locales.test.ts  (4 tests) 81ms
+ ✓ src/test/timeline.test.tsx  (2 tests) 243ms
+ ✓ src/test/format.test.ts  (4 tests) 40ms
+ ✓ src/test/workflow.test.tsx  (11 tests) 5129ms
+ ✓ src/test/app.test.tsx  (16 tests) 5228ms
+
+ Test Files  5 passed (5)
+      Tests  37 passed (37)
+   Start at  20:56:40
+   Duration  13.53s (transform 1.65s, setup 5.24s, collect 5.59s, tests 10.72s, environment 11.12s, prepare 4.08s)
+
