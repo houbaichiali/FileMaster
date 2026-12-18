@@ -7,6 +7,9 @@ from pathlib import Path
 
 import openpyxl
 import xlwt
+from odf.opendocument import OpenDocumentSpreadsheet
+from odf.table import Table, TableCell, TableRow
+from odf.text import P
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
 LO = shutil.which("soffice")
@@ -80,6 +83,34 @@ def build_xls(path: Path) -> Path:
     ws.write(3, 1, xlwt.Formula("B2*2"))
     wb.add_sheet("Résumé").write(0, 0, "Autre")
     wb.save(str(path))
+    return path
+
+
+def build_ods(path: Path) -> Path:
+    """Create a compact independent ODS fixture without requiring LibreOffice."""
+    doc = OpenDocumentSpreadsheet()
+    table = Table(name="Ventes")
+    rows = [
+        [("Produit", "string"), ("Qté", "string"), ("Prix", "string"), ("Actif", "string"), ("Date", "string")],
+        [("Zellige é à ç", "string"), (3, "float"), (12.5, "float"), (True, "boolean"), ("2024-03-15", "string")],
+        [("Marbre مرحبا", "string"), (2, "float"), (40.25, "float"), (False, "boolean"), ("2024-03-16", "string")],
+        [(TRICKY, "string"), (0, "float"), (0.00001, "float"), (True, "boolean"), ("", "string")],
+    ]
+    for values in rows:
+        row = TableRow()
+        for value, kind in values:
+            attrs = {"valuetype": kind}
+            if kind == "string":
+                cell = TableCell(**attrs)
+                cell.addElement(P(text=str(value)))
+            elif kind == "float":
+                cell = TableCell(**attrs, value=float(value))
+            else:
+                cell = TableCell(**attrs, booleanvalue=bool(value))
+            row.addElement(cell)
+        table.addElement(row)
+    doc.spreadsheet.addElement(table)
+    doc.save(str(path))
     return path
 
 

@@ -7,19 +7,20 @@ from app.core.config import get_settings
 from . import csvio, odsio, xlsio, xlsxio
 
 
-def _read(src: Path, fmt: str):
+def _read(src: Path, fmt: str, target: str):
     streaming = src.stat().st_size > get_settings().spreadsheet_stream_mb * 1024 * 1024
+    max_rows, max_cols = (65_536, 256) if target == "xls" else (1_048_576, 16_384)
     if fmt in ("csv", "tsv"):
-        return csvio.read(src, fmt)
+        return csvio.read(src, fmt, max_rows, max_cols)
     if fmt == "xlsx":
-        return xlsxio.read(src, streaming)
+        return xlsxio.read(src, streaming, max_rows, max_cols)
     if fmt == "xls":
-        return xlsio.read(src)
-    return odsio.read(src, streaming)
+        return xlsio.read(src, max_rows, max_cols)
+    return odsio.read(src, streaming, max_rows, max_cols)
 
 
 def convert(src_fmt: str, target: str, src: Path, out: Path, on_progress=None) -> dict:
-    wb = _read(src, src_fmt)
+    wb = _read(src, src_fmt, target)
     try:
         if target in ("csv", "tsv"):
             details = csvio.write(wb, out, target)

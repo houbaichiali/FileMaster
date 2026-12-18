@@ -9,6 +9,17 @@ node_modules/
 frontend/dist/
 frontend/playwright-report/
 frontend/test-results/
+frontend/.playwright-browsers/
+frontend/.test-e2e-report.txt
+backend/.tools/
+backend/.test-tmp/
+backend/.test-reports/
+backend/.tmp-pytest/
+backend/.e2e-data/
+backend/.dev-data/
+backend/.dev-server*.log
+frontend/.dev-server*.log
+.dev-pids.json
 __pycache__/
 *.py[cod]
 .venv/

@@ -10,7 +10,7 @@ import xlrd
 
 from app.processors.spreadsheet import odsio, xlsio, xlsxio
 from .conftest import run, upload
-from .spreadsheet_fixtures import DATE, LO, TRICKY, build_xls, build_xlsx, lo_convert
+from .spreadsheet_fixtures import DATE, LO, TRICKY, build_ods, build_xls, build_xlsx, lo_convert
 
 FORMATS = ["csv", "tsv", "xls", "xlsx", "ods"]
 
@@ -19,7 +19,7 @@ FORMATS = ["csv", "tsv", "xls", "xlsx", "ods"]
 def sheets(tmp_path_factory):
     d = tmp_path_factory.mktemp("sheets")
     files = {"xlsx": build_xlsx(d / "rich.xlsx"), "xls": build_xls(d / "rich.xls")}
-    files["ods"] = lo_convert(files["xlsx"], "ods", d / "lo")
+    files["ods"] = build_ods(d / "rich.ods")
     rows = [["Produit", "Qté", "Prix", "Actif", "Date"], ["Zellige é à ç", 3, 12.5, "TRUE", "2024-03-15"], ["Marbre مرحبا", 2, 40.25, "FALSE", "2024-03-16"], [TRICKY, 0, "0.00001", "TRUE", ""]]
     for fmt, delim in (("csv", ","), ("tsv", "\t")):
         p = d / f"data.{fmt}"

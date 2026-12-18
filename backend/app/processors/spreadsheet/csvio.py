@@ -20,6 +20,7 @@ _COMMA_FLOAT = re.compile(r"^-?(0|[1-9]\d*),\d+$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _DATETIME = re.compile(r"^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?$")
 _CANDIDATES = [",", ";", "\t", "|"]
+MAX_ROWS, MAX_COLS = 1_048_576, 16_384
 
 
 def detect_encoding(path: Path) -> str:
@@ -87,7 +88,7 @@ def infer(text: str, delimiter: str):
     return text
 
 
-def read(path: Path, fmt: str) -> Workbook:
+def read(path: Path, fmt: str, max_rows: int = 1_048_576, max_cols: int = 16_384) -> Workbook:
     encoding = detect_encoding(path)
     delimiter = detect_delimiter(path, encoding, fmt)
     stem = "Sheet1"
@@ -95,7 +96,11 @@ def read(path: Path, fmt: str) -> Workbook:
     def rows():
         with open(path, "r", encoding=encoding, errors="replace", newline="") as fh:
             try:
-                for rec in csv.reader(fh, delimiter=delimiter):
+                for row_no, rec in enumerate(csv.reader(fh, delimiter=delimiter), start=1):
+                    if row_no > max_rows:
+                        raise AppError("too_many_rows", 422, max=max_rows)
+                    if len(rec) > max_cols:
+                        raise AppError("too_many_columns", 422, max=max_cols)
                     out = [Cell(infer(v, delimiter)) if v != "" else None for v in rec]
                     while out and out[-1] is None:
                         out.pop()
@@ -149,6 +154,10 @@ def _dump(sheet: Sheet, fh, delimiter: str, wb: Workbook) -> int:
     writer = csv.writer(fh, delimiter=delimiter, lineterminator="\r\n")
     n = 0
     for row in sheet.rows():
+        if n >= MAX_ROWS:
+            raise AppError("too_many_rows", 422, max=MAX_ROWS)
+        if len(row) > MAX_COLS:
+            raise AppError("too_many_columns", 422, max=MAX_COLS)
         vals = []
         for cell in row:
             if cell is None:

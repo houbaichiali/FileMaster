@@ -8,6 +8,7 @@ import pymupdf
 import pytest
 
 from app.processors import pdf_layout
+from app.core.errors import AppError
 from . import pdf_fixtures as F
 from .conftest import run, upload
 from .spreadsheet_fixtures import LO
@@ -23,6 +24,17 @@ def convert_via_api(client, pdf_path):
     job = run(client, "convert", {"file_id": up.json()["id"], "target": "docx"}, )
     assert job["state"] == "done", job
     return job, docx.Document(io.BytesIO(client.get(f"/api/jobs/{job['id']}/download").content))
+
+
+def test_pdf_page_rendering_respects_pixel_budget_and_rejects_extreme_dimensions():
+    from app.core.config import get_settings
+
+    dpi = pdf_layout.bounded_render_dpi(pymupdf.Rect(0, 0, 2000, 3000), 600)
+    pixels = 2000 * 3000 * (dpi / 72) ** 2
+    assert dpi < 600
+    assert pixels <= get_settings().max_pdf_image_pixels
+    with pytest.raises(AppError, match="pdf_page_too_large"):
+        pdf_layout.bounded_render_dpi(pymupdf.Rect(0, 0, 200_000, 200_000), 300)
 
 
 def tables_of(document):

@@ -62,18 +62,18 @@ def _value(v):
     return v
 
 
-def read(path: Path, streaming: bool) -> Workbook:
+def read(path: Path, streaming: bool, max_rows: int = MAX_ROWS, max_cols: int = MAX_COLS) -> Workbook:
     try:
         if streaming:
-            return _read_streaming(path)
-        return _read_full(path)
+            return _read_streaming(path, max_rows, max_cols)
+        return _read_full(path, max_rows, max_cols)
     except AppError:
         raise
     except Exception:
         raise AppError("invalid_spreadsheet", 422)
 
 
-def _read_streaming(path: Path) -> Workbook:
+def _read_streaming(path: Path, max_rows: int, max_cols: int) -> Workbook:
     book = openpyxl.load_workbook(path, read_only=True, data_only=True)
     sheets = []
     for ws in book.worksheets:
@@ -82,7 +82,11 @@ def _read_streaming(path: Path) -> Workbook:
 
         def rows(ws=ws):
             ws.reset_dimensions()  # some writers emit a wrong <dimension>; trust the data instead
-            for values in ws.iter_rows(values_only=True):
+            for row_no, values in enumerate(ws.iter_rows(values_only=True), start=1):
+                if row_no > max_rows:
+                    raise AppError("too_many_rows", 422, max=max_rows)
+                if len(values) > max_cols:
+                    raise AppError("too_many_columns", 422, max=max_cols)
                 row = [Cell(_value(v)) if v is not None else None for v in values]
                 while row and row[-1] is None:
                     row.pop()
@@ -94,12 +98,18 @@ def _read_streaming(path: Path) -> Workbook:
     return wb
 
 
-def _read_full(path: Path) -> Workbook:
+def _read_full(path: Path, max_rows: int, max_cols: int) -> Workbook:
     wf = openpyxl.load_workbook(path, data_only=False)
     wv = openpyxl.load_workbook(path, data_only=True)
     default_font = wf._fonts[0] if getattr(wf, "_fonts", None) else None
     sheets, cache = [], {}
     for ws in wf.worksheets:
+        if (ws.max_row or 0) > max_rows:
+            wf.close(); wv.close()
+            raise AppError("too_many_rows", 422, max=max_rows)
+        if (ws.max_column or 0) > max_cols:
+            wf.close(); wv.close()
+            raise AppError("too_many_columns", 422, max=max_cols)
         vs = wv[ws.title]
         grid: list[list] = []
         for r_idx, row in enumerate(ws.iter_rows(), start=1):

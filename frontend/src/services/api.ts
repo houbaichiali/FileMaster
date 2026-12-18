@@ -1,4 +1,5 @@
 export type Kind = 'image' | 'document' | 'spreadsheet' | 'audio' | 'video'
+export type ResultKind = Kind | 'archive'
 
 export interface FileMeta {
   id: string
@@ -22,7 +23,7 @@ export interface JobResult {
   saved_bytes: number
   saved_percent: number
   previewable: boolean
-  kind: Kind
+  kind: ResultKind
   compressible: boolean
   warnings: string[]
   details: Record<string, unknown>
@@ -39,10 +40,12 @@ export interface Job {
 
 export interface FormatsInfo {
   conversions: Record<string, string[]>
-  max_upload_mb: number
+  max_upload_mb: number | null
   ttl_minutes: number
   levels: string[]
 }
+
+export type SpreadsheetFormat = 'csv' | 'tsv' | 'xls' | 'xlsx' | 'ods'
 
 export class ApiError extends Error {
   code: string
@@ -79,6 +82,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export function uploadFile(file: File, onProgress?: (ratio: number) => void): Promise<FileMeta> {
+  if (file.size > 32 * 1024 * 1024) return uploadFileInChunks(file, onProgress)
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open('POST', `${BASE}/upload`)
@@ -96,7 +100,63 @@ export function uploadFile(file: File, onProgress?: (ratio: number) => void): Pr
   })
 }
 
-export type Endpoint = 'convert' | 'compress' | 'image/edit' | 'trim'
+async function uploadFileInChunks(file: File, onProgress?: (ratio: number) => void): Promise<FileMeta> {
+  const chunkSize = 8 * 1024 * 1024
+  const resumeKey = `fm-upload:${file.name}:${file.size}:${file.lastModified}`
+  let uploadId: string | null = null
+  try { uploadId = localStorage.getItem(resumeKey) } catch { /* uploads still work when browser storage is disabled */ }
+  const start = async (id?: string) => {
+    const response = await fetch(`${BASE}/upload-sessions`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename: file.name, size: file.size, ...(id ? { upload_id: id } : {}) }),
+    })
+    if (!response.ok) throw await toError(response)
+    return response.json() as Promise<{ upload_id: string; offset: number; chunk_size: number }>
+  }
+  let session: { upload_id: string; offset: number; chunk_size: number }
+  try {
+    session = await start(uploadId ?? undefined)
+  } catch (error) {
+    if (!uploadId || !(error instanceof ApiError) || error.status !== 404) throw error
+    uploadId = null
+    session = await start()
+  }
+  uploadId = session.upload_id
+  try { localStorage.setItem(resumeKey, uploadId) } catch { /* the session id remains available for this call */ }
+  const size = Math.min(chunkSize, session.chunk_size)
+  let offset = session.offset
+  onProgress?.(offset / file.size)
+  while (offset < file.size) {
+    const end = Math.min(file.size, offset + size)
+    let response: Response
+    try {
+      response = await fetch(`${BASE}/upload-sessions/${uploadId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/octet-stream', 'Content-Range': `bytes ${offset}-${end - 1}/${file.size}` },
+        body: file.slice(offset, end),
+      })
+    } catch {
+      throw new ApiError('network')
+    }
+    if (!response.ok) {
+      const error = await toError(response)
+      if (error.code === 'upload_session_invalid') {
+        try { localStorage.removeItem(resumeKey) } catch { /* best effort */ }
+      }
+      throw error
+    }
+    const result = await response.json() as { complete: boolean; offset: number; file?: FileMeta }
+    offset = result.offset ?? end
+    onProgress?.(offset / file.size)
+    if (result.complete && result.file) {
+      try { localStorage.removeItem(resumeKey) } catch { /* best effort */ }
+      return result.file
+    }
+  }
+  throw new ApiError('upload_session_invalid')
+}
+
+export type Endpoint = 'convert' | 'compress' | 'image/edit' | 'trim' | 'organize'
 
 export async function startJob(endpoint: Endpoint, body: Record<string, unknown>): Promise<string> {
   const data = await request<{ job_id: string }>(`/${endpoint}`, {
@@ -106,6 +166,26 @@ export async function startJob(endpoint: Endpoint, body: Record<string, unknown>
   })
   return data.job_id
 }
+
+export const startOrganize = (body: {
+  action: 'merge' | 'split' | 'extract' | 'zip' | 'table_merge' | 'table_sheets' | 'table_sheet_files' | 'table_split' | 'table_regions'
+  file_ids: string[]
+  pages?: number[]
+  pages_per_file?: number
+  output_format?: 'csv' | 'tsv' | 'xls' | 'xlsx' | 'ods'
+  has_header?: boolean
+  row_ranges?: [number, number][]
+  merge_axis?: 'rows' | 'columns'
+  blank_separator?: boolean
+  allow_mismatched_headers?: boolean
+  region_output?: 'sheets' | 'files'
+}) =>
+  startJob('organize', body)
+
+export const inspectOrganize = (body: { file_ids: string[]; output_format: SpreadsheetFormat; has_header: boolean }) =>
+  request<{ header_mismatch: boolean; tables: { filename: string; sheets: number; columns: string[] }[] }>('/organize/inspect', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  })
 
 export const getJob = (id: string) => request<Job>(`/jobs/${id}`)
 export const getFormats = () => request<FormatsInfo>('/formats')
@@ -121,7 +201,7 @@ export const jobDownloadUrl = (jobId: string) => `${BASE}/jobs/${jobId}/download
 export async function isJobAvailable(jobId: string): Promise<boolean> {
   try {
     const job = await getJob(jobId)
-    return job.state === 'done'
+    return job.state === 'done' && job.result !== null
   } catch {
     return false
   }

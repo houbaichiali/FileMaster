@@ -7,7 +7,7 @@ export interface RecentEntry {
   format: string
   size: number
   originalSize: number
-  tool: 'convert' | 'compress' | 'image-edit' | 'trim'
+  tool: 'convert' | 'compress' | 'image-edit' | 'trim' | 'organize'
   date: number
 }
 

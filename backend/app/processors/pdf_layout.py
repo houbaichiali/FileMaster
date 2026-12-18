@@ -499,6 +499,73 @@ def _overlaps(a, b) -> bool:
     return min(a[2], b[2]) - max(a[0], b[0]) > 2 and min(a[3], b[3]) - max(a[1], b[1]) > 2
 
 
+def _aligned_text_table(lines_all: list[dict]) -> list[TableModel]:
+    """Recover short, borderless tables when the installed PyMuPDF finder misses them.
+
+    This deliberately requires three or more rows with the same number of cells and
+    stable left edges; a single two-column paragraph can never qualify.
+    """
+    lines = [line for line in lines_all if "bbox" in line and line.get("spans")]
+    lines.sort(key=lambda line: ((line["bbox"][1] + line["bbox"][3]) / 2, line["bbox"][0]))
+    rows: list[list[dict]] = []
+    for line in lines:
+        cy = (line["bbox"][1] + line["bbox"][3]) / 2
+        if not rows or abs(cy - sum((item["bbox"][1] + item["bbox"][3]) / 2 for item in rows[-1]) / len(rows[-1])) > 3.0:
+            rows.append([line])
+        else:
+            rows[-1].append(line)
+    rows = [sorted(row, key=lambda item: item["bbox"][0]) for row in rows]
+    candidates: list[TableModel] = []
+    for start, first in enumerate(rows):
+        columns = len(first)
+        if not 2 <= columns <= 12:
+            continue
+        chain = [first]
+        anchors = [line["bbox"][0] for line in first]
+        for row in rows[start + 1:]:
+            current = [line["bbox"][0] for line in row]
+            if len(row) != columns or any(abs(a - b) > 12 for a, b in zip(anchors, current)):
+                break
+            chain.append(row)
+        if len(chain) < 3:
+            continue
+        cell_lines = [line for row in chain for line in row]
+        if any(len("".join(span.get("text", "") for span in line["spans"]).strip()) > 80 for line in cell_lines):
+            continue
+        x0 = min(line["bbox"][0] for line in cell_lines)
+        x1 = max(line["bbox"][2] for line in cell_lines)
+        xs = [x0]
+        for col in range(columns - 1):
+            left_edge = max(row[col]["bbox"][2] for row in chain)
+            right_edge = min(row[col + 1]["bbox"][0] for row in chain)
+            if right_edge - left_edge < 4:
+                break
+            xs.append((left_edge + right_edge) / 2)
+        if len(xs) != columns:
+            continue
+        xs.append(x1)
+        ys = [min(line["bbox"][1] for line in chain[0])]
+        for previous, following in zip(chain, chain[1:]):
+            ys.append((max(line["bbox"][3] for line in previous) + min(line["bbox"][1] for line in following)) / 2)
+        ys.append(max(line["bbox"][3] for line in chain[-1]))
+        cells: list[TCell] = []
+        for r, row in enumerate(chain):
+            for c, line in enumerate(row):
+                para = _make_para([line], xs[c], 0, x1, 11.0, None)
+                if para is None:
+                    continue
+                text = "".join(run.text for run in para.runs).strip()
+                cells.append(TCell(r, c, r, c, paras=[para], text=text))
+        if len(cells) < len(chain) * columns * 0.8:
+            continue
+        model = TableModel((x0, ys[0], x1, ys[-1]), xs, ys, cells, ruled=False)
+        first_bold = any(span.get("flags", 0) & 16 for line in chain[0] for span in line["spans"])
+        if first_bold:
+            model.header_rows = 1
+        candidates.append(model)
+    return candidates
+
+
 def find_tables(page, lines_all, drawings, extra_lines=None, rule_segments=None, has_vector=None) -> list[TableModel]:
     """Priority: tables with real vector rulings > tables rebuilt from ruling segments (scans, filled-rect borders)
     > text-aligned (borderless) tables."""
@@ -529,6 +596,9 @@ def find_tables(page, lines_all, drawings, extra_lines=None, rule_segments=None,
         if m and _plausible(tab, m, text_only=False):
             models.append(m)
     for m in text_py:
+        if not any(_overlaps(m.bbox, o.bbox) for o in models):
+            models.append(m)
+    for m in _aligned_text_table(lines_all):
         if not any(_overlaps(m.bbox, o.bbox) for o in models):
             models.append(m)
     return models
@@ -648,9 +718,25 @@ def ocr_available() -> list[str]:
 
 
 def page_needs_ocr(page) -> bool:
-    if len(page.get_text("text").strip()) >= 25:
+    text_chars = len(page.get_text("text").strip())
+    images = page.get_images(full=True)
+    if text_chars < 25:
+        return bool(images) or bool(page.get_drawings())
+    if not images:
         return False
-    return bool(page.get_images(full=True)) or bool(page.get_drawings())
+    page_area = max(1.0, page.rect.width * page.rect.height)
+    image_area = 0.0
+    seen = set()
+    for image in images:
+        xref = image[0]
+        if xref in seen:
+            continue
+        seen.add(xref)
+        for rect in page.get_image_rects(xref):
+            clipped = rect & page.rect
+            image_area += max(0.0, clipped.width) * max(0.0, clipped.height)
+    # A modest amount of selectable header/footer text must not hide a scanned body.
+    return text_chars < 180 and image_area / page_area >= 0.12
 
 
 def _prepare_scan(pix: pymupdf.Pixmap, dpi: int) -> tuple[pymupdf.Pixmap, list[tuple]]:
@@ -697,7 +783,7 @@ def _prepare_scan(pix: pymupdf.Pixmap, dpi: int) -> tuple[pymupdf.Pixmap, list[t
 
 def ocr_page(page: pymupdf.Page, langs: list[str]) -> tuple[pymupdf.Document, list]:
     """Return a one-page searchable PDF (real text layer from Tesseract) and the ruling lines seen in the scan."""
-    dpi = get_settings().ocr_dpi
+    dpi = bounded_render_dpi(page.rect, get_settings().ocr_dpi)
     pix = page.get_pixmap(dpi=dpi, colorspace=pymupdf.csRGB, alpha=False)
     clean_pix, lines = _prepare_scan(pix, dpi)
     data = clean_pix.pdfocr_tobytes(language="+".join(langs))
@@ -705,6 +791,21 @@ def ocr_page(page: pymupdf.Page, langs: list[str]) -> tuple[pymupdf.Document, li
     if abs(odoc[0].rect.width - page.rect.width) > 1.5:  # safety net: force identical geometry
         odoc[0].set_mediabox(pymupdf.Rect(0, 0, page.rect.width, page.rect.height))
     return odoc, lines
+
+
+def bounded_render_dpi(rect: pymupdf.Rect, requested_dpi: int) -> int:
+    """Reduce raster resolution as needed so a single PDF page stays within the pixel budget."""
+    width, height = abs(rect.width), abs(rect.height)
+    if width <= 0 or height <= 0:
+        raise AppError("invalid_document", 422)
+    max_pixels = get_settings().max_pdf_image_pixels
+    safe_dpi = int((max_pixels * 72 * 72 / (width * height)) ** 0.5)
+    dpi = min(requested_dpi, safe_dpi)
+    if dpi < 36:
+        raise AppError("pdf_page_too_large", 422)
+    while width * height * (dpi / 72) ** 2 > max_pixels:
+        dpi -= 1
+    return dpi
 
 
 def words_to_blocks(words: list) -> list[list[dict]]:

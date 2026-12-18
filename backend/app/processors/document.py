@@ -6,6 +6,7 @@ Limitations (also surfaced in the UI and README):
  * PDF -> DOCX / TXT extracts text only; scanned (image-only) PDFs contain no text and are rejected.
 """
 import html
+import difflib
 import re
 import shutil
 from pathlib import Path
@@ -61,15 +62,27 @@ def pdf_to_txt(src: Path, out: Path, on_progress=None) -> dict:
     try:
         for i, page in enumerate(doc):
             text = page.get_text("text").strip()
-            if not text and pdf_layout.page_needs_ocr(page):  # scanned page: read it with OCR
+            if pdf_layout.page_needs_ocr(page):  # scanned or mixed page: read it with OCR
                 langs = pdf_layout.ocr_available() if langs is None else langs
                 ocr_pages += 1
                 if ocr_pages > get_settings().ocr_max_pages:
                     raise AppError("ocr_page_limit", 422, max=get_settings().ocr_max_pages)
                 if langs:
                     odoc, _ = pdf_layout.ocr_page(page, langs)
-                    text = odoc[0].get_text("text").strip()
-                    text = text if pdf_layout.meaningful(text) else ""
+                    recognized = odoc[0].get_text("text").strip()
+                    if pdf_layout.meaningful(recognized):
+                        native_lines = [line.strip() for line in text.splitlines() if line.strip()]
+                        native_norm = [" ".join(line.casefold().split()) for line in native_lines]
+                        unique = []
+                        for line in recognized.splitlines():
+                            line = line.strip()
+                            if not line:
+                                continue
+                            key = " ".join(line.casefold().split())
+                            if any(difflib.SequenceMatcher(None, key, old).ratio() >= 0.86 for old in native_norm):
+                                continue
+                            unique.append(line)
+                        text = "\n".join(native_lines + unique)
                     odoc.close()
                 else:
                     warnings.append("ocr_unavailable")
@@ -124,15 +137,18 @@ def _html_to_pdf(body: str, out: Path) -> int:
     where = media + (54, 54, -54, -54)
     writer = pymupdf.DocumentWriter(str(out))
     pages, more = 0, 1
-    while more:
-        dev = writer.begin_page(media)
-        more, _ = story.place(where)
-        story.draw(dev)
-        writer.end_page()
-        pages += 1
-        if pages > 2000:
-            break
-    writer.close()
+    max_pages = get_settings().max_pdf_pages
+    try:
+        while more:
+            if pages >= max_pages:
+                raise AppError("too_many_pages", 422, max=max_pages)
+            dev = writer.begin_page(media)
+            more, _ = story.place(where)
+            story.draw(dev)
+            writer.end_page()
+            pages += 1
+    finally:
+        writer.close()
     return pages
 
 

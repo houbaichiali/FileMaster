@@ -1,4 +1,4 @@
-import { AudioLines, ArrowLeftRight, Clapperboard, Crop, FileDown, History, House, Settings, FileStack } from 'lucide-react'
+import { AudioLines, ArrowLeftRight, Clapperboard, Crop, FileDown, History, House, Settings, FileStack, Files } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { cx } from '../utils/format'
@@ -6,6 +6,7 @@ import { cx } from '../utils/format'
 export const NAV = [
   { to: '/', key: 'home', icon: House },
   { to: '/convert', key: 'convert', icon: ArrowLeftRight },
+  { to: '/organize', key: 'organize', icon: Files },
   { to: '/compress', key: 'compress', icon: FileDown },
   { to: '/image', key: 'image', icon: Crop },
   { to: '/audio', key: 'audio', icon: AudioLines },

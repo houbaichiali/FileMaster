@@ -1,0 +1,38 @@
+
+> filemaster-frontend@1.0.0 test:e2e
+> playwright test --project=chromium --reporter=line
+
+
+[1A[2K[WebServer] INFO:     Started server process [10624]
+
+[1A[2K[WebServer] INFO:     Waiting for application startup.
+
+[1A[2K[WebServer] INFO:     Application startup complete.
+
+[1A[2K[WebServer] INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+
+[1A[2K[WebServer] (node:5736) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[WebServer] (node:14992) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 9 tests using 1 worker
+
+
+[1A[2K(node:15660) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:15660) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[1/9] [chromium] › filemaster.spec.ts:6:1 › language switch applies RTL for Arabic and persists after reload
+[1A[2K[2/9] [chromium] › filemaster.spec.ts:21:1 › theme switch persists and has no flash on reload
+[1A[2K[3/9] [chromium] › filemaster.spec.ts:29:1 › upload a PNG, convert it to WebP and download the result
+[1A[2K[4/9] [chromium] › filemaster.spec.ts:39:1 › a disguised file is rejected with a translated message
+[1A[2K[5/9] [chromium] › filemaster.spec.ts:45:1 › recent files list shows the processed file
+[1A[2K[6/9] [chromium] › filemaster.spec.ts:55:1 › Convert -> Compress hand-over: the converted file is already loaded, no second upload
+[1A[2K[7/9] [chromium] › filemaster.spec.ts:74:1 › spreadsheet: xlsx is recognised and offers CSV/TSV/XLS/ODS
+[1A[2K[8/9] [chromium] › filemaster.spec.ts:84:1 › Organizer uploads a file, creates a real ZIP and offers it for download
+[1A[2K[9/9] [chromium] › filemaster.spec.ts:98:1 › Organizer uploads a 34 MiB file through the resumable chunk path

@@ -153,14 +153,15 @@ describe('upload and conversion workflow', () => {
     expect(m.deleteFile).toHaveBeenCalledWith(imageMeta.id)
   })
 
-  it('rejects oversized files before uploading', async () => {
+  it('does not impose an application-side file size cap', async () => {
     const user = userEvent.setup()
+    m.uploadFile.mockResolvedValue(imageMeta)
     renderApp('/convert')
     const big = new File([new Uint8Array(1)], 'big.png')
     Object.defineProperty(big, 'size', { value: 300 * 1024 * 1024 })
     await user.upload(await screen.findByTestId('file-input'), big)
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/dépasse \d+ Mo/))
-    expect(m.uploadFile).not.toHaveBeenCalled()
+    await waitFor(() => expect(m.uploadFile).toHaveBeenCalledWith(big, expect.any(Function)))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
 

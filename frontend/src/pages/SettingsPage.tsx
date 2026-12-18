@@ -16,7 +16,7 @@ export default function SettingsPage() {
   const { t, i18n } = useTranslation()
   const { theme, setTheme } = useTheme()
   const { settings, update } = useSettings()
-  const { ttl_minutes, max_upload_mb } = useFormats()
+  const { ttl_minutes } = useFormats()
   const { clear, entries } = useRecent()
   const [server, setServer] = useState<'ok' | 'noffmpeg' | 'down' | null>(null)
 
@@ -48,7 +48,7 @@ export default function SettingsPage() {
         <GlassCard className="flex flex-col gap-3">
           <h2 className="font-semibold">{t('settings.storage')}</h2>
           <p className="text-sm text-fg-2">{t('settings.storageText', { minutes: ttl_minutes })}</p>
-          <p className="text-sm"><span className="text-fg-2">{t('settings.maxUpload')} : </span>{t('settings.mb', { mb: max_upload_mb })}</p>
+          <p className="text-sm"><span className="text-fg-2">{t('settings.maxUpload')} : </span>{t('settings.unlimitedUpload')}</p>
         </GlassCard>
 
         <GlassCard className="flex flex-col gap-3">

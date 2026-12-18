@@ -8,7 +8,7 @@ import { GlassCard } from './GlassCard'
 import { ErrorNotice } from './ErrorNotice'
 import { FilePreview } from './FilePreview'
 
-const DETAIL_KEYS = ['sheets', 'rows', 'tables', 'merged_cells', 'images', 'ocr_pages', 'encoding', 'delimiter', 'quality', 'scale', 'colors', 'bitrate_kbps', 'video_bitrate_kbps', 'codec', 'crf', 'height', 'sample_rate', 'channels', 'mode', 'pages', 'width', 'level'] as const
+const DETAIL_KEYS = ['sheets', 'rows', 'tables', 'merged_cells', 'images', 'ocr_pages', 'encoding', 'delimiter', 'quality', 'scale', 'colors', 'bitrate_kbps', 'video_bitrate_kbps', 'codec', 'crf', 'height', 'sample_rate', 'channels', 'mode', 'pages', 'width', 'level', 'processed', 'failed', 'files'] as const
 
 interface Props {
   jobId: string

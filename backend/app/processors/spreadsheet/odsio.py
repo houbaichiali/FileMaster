@@ -262,9 +262,12 @@ def _load_styles(path: Path, styles: _Styles) -> None:
 
 
 MAX_REPEAT = 16_384
+MAX_EMPTY_REPEAT = 10_000
+MAX_ROWS = 1_048_576
+MAX_COLUMNS = 16_384
 
 
-def _walk(path: Path, rich: bool):
+def _walk(path: Path, rich: bool, max_rows: int = MAX_ROWS, max_cols: int = MAX_COLUMNS):
     """Yield ('sheet', name) | ('col', width, repeat, default_style) | ('row', cells, repeat, height) | ('merge', r1,c1,r2,c2)."""
     styles = _Styles()
     if rich:
@@ -302,13 +305,17 @@ def _walk(path: Path, rich: bool):
                 yield ("col", w, rep, default)
             elif tag == q("table", "table-row"):
                 rrep = int(el.get(q("table", "number-rows-repeated"), "1"))
+                if rrep < 1 or rrep > max_rows - row_no:
+                    raise AppError("too_many_rows", 422, max=max_rows)
                 height = styles.height_pts(el.get(q("table", "style-name"))) if rich else None
                 cells: list = []
                 col_no = 0
                 for cell in el:
                     if cell.tag not in (q("table", "table-cell"), q("table", "covered-table-cell")):
                         continue
-                    crep = min(int(cell.get(q("table", "number-columns-repeated"), "1")), MAX_REPEAT)
+                    crep = int(cell.get(q("table", "number-columns-repeated"), "1"))
+                    if crep < 1 or crep > MAX_REPEAT or col_no + crep > max_cols:
+                        raise AppError("too_many_columns", 422, max=max_cols)
                     covered = cell.tag == q("table", "covered-table-cell")
                     value = None if covered else _cell_value(cell)
                     formula = None
@@ -333,6 +340,8 @@ def _walk(path: Path, rich: bool):
                     col_no += crep
                 while cells and cells[-1] is None:
                     cells.pop()
+                if not cells and rrep > MAX_EMPTY_REPEAT:
+                    raise AppError("too_many_rows", 422, max=MAX_EMPTY_REPEAT)
                 yield ("row", cells, rrep, height)
                 row_no += rrep
                 if stack:
@@ -363,7 +372,7 @@ def _emit_rows(events):
             yield list(cells)
 
 
-def read(path: Path, streaming: bool) -> Workbook:
+def read(path: Path, streaming: bool, max_rows: int = MAX_ROWS, max_cols: int = MAX_COLUMNS) -> Workbook:
     try:
         with zipfile.ZipFile(path) as zf:
             if zf.read("mimetype").strip() != b"application/vnd.oasis.opendocument.spreadsheet":
@@ -373,14 +382,14 @@ def read(path: Path, streaming: bool) -> Workbook:
     except Exception:
         raise AppError("invalid_spreadsheet", 422)
     if streaming:
-        names = [ev[1] for ev in _walk(path, False) if ev[0] == "sheet"]
+        names = [ev[1] for ev in _walk(path, False, max_rows, max_cols) if ev[0] == "sheet"]
 
         def make(idx: int):
             def rows():
                 current = -1
                 def sheet_events():
                     nonlocal current
-                    for ev in _walk(path, False):
+                    for ev in _walk(path, False, max_rows, max_cols):
                         if ev[0] == "sheet":
                             current += 1
                             continue
@@ -395,7 +404,7 @@ def read(path: Path, streaming: bool) -> Workbook:
         wb.warn("streaming_no_formatting")
         return wb
     sheets_data: list[dict] = []
-    for ev in _walk(path, True):
+    for ev in _walk(path, True, max_rows, max_cols):
         if ev[0] == "sheet":
             sheets_data.append({"name": ev[1], "events": [], "merges": [], "widths": {}, "heights": {}, "cols": 0})
         elif ev[0] == "col":
@@ -630,6 +639,10 @@ def write(wb: Workbook, out: Path) -> dict:
             ncols, empty_run = 0, 0
             with open(tmp, "w", encoding="utf-8") as fh:
                 for r, row in enumerate(sh.rows(), start=1):
+                    if r > MAX_ROWS:
+                        raise AppError("too_many_rows", 422, max=MAX_ROWS)
+                    if len(row) > MAX_COLUMNS:
+                        raise AppError("too_many_columns", 422, max=MAX_COLUMNS)
                     rows_total += 1
                     ncols = max(ncols, len(row))
                     height = sh.row_heights.get(r)
