@@ -62,10 +62,12 @@ def _looks_textual(head: bytes) -> bool:
 def _sniff(path: Path, ext: str) -> str | None:
     with open(path, "rb") as fh:
         head = fh.read(4096)
-    if len(head) < 4:
-        return None
     if ext in ("csv", "tsv", "txt", "md", "html", "xml", "json") and head.startswith((b"\xff\xfe", b"\xfe\xff", b"\xef\xbb\xbf")):
         return ext  # UTF-16 / UTF-8 BOM text (the UTF-16 BOM would otherwise look like an MP3 sync word)
+    if ext in ("csv", "tsv", "txt", "md", "html", "xml", "json") and head and _looks_textual(head):
+        return ext  # textual extensions work from the very first byte (a 2-byte note.txt is valid)
+    if len(head) < 4:
+        return None
     if head.startswith(b"\xff\xd8\xff"):
         return "jpg"
     if head.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -125,8 +127,6 @@ def _sniff(path: Path, ext: str) -> str | None:
         return "html"
     if ext == "xml" and head.lstrip(b"\xef\xbb\xbf \t\r\n")[:1] == b"<":
         return "xml"
-    if ext in ("csv", "tsv", "txt", "md", "html", "xml", "json") and _looks_textual(head):
-        return ext
     return None
 
 

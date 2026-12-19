@@ -12,12 +12,13 @@ from app.core.errors import AppError
 CHUNK = 1024 * 1024
 
 
-def compress(src: Path, out: Path, on_progress=None) -> dict:
+def compress(src: Path, out: Path, on_progress=None, arcname: str | None = None) -> dict:
     total = src.stat().st_size
+    name = arcname or src.name
     done = 0
     try:
         with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as archive:
-            with archive.open(src.name, "w", force_zip64=True) as target:
+            with archive.open(name, "w", force_zip64=True) as target:
                 with open(src, "rb") as source:
                     while chunk := source.read(CHUNK):
                         target.write(chunk)

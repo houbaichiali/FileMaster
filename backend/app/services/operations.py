@@ -66,7 +66,7 @@ def compress(job: Job, meta: dict, opts: dict) -> tuple[Path, dict]:
         # ZIP-pack compression for text-bearing formats: streams the source, so very
         # large files never sit in RAM and the original file is preserved untouched.
         out = _out(job, "zip")
-        details = zipstream.compress(src, out, job.set_progress)
+        details = zipstream.compress(src, out, job.set_progress, arcname=meta["original_name"])
         return out, _result(meta, out, "zip", "", details)
     if out_fmt not in allowed or (kind == "document" and fmt != "pdf"):
         raise AppError("compress_not_supported", 422, format=fmt)

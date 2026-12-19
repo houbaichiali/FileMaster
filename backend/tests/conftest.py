@@ -86,10 +86,10 @@ def wait_job(client, job_id, timeout=120):
     raise TimeoutError("job did not finish")
 
 
-def run(client, endpoint, payload):
+def run(client, endpoint, payload, timeout=120):
     r = client.post(f"/api/{endpoint}", json=payload)
     assert r.status_code == 202, r.text
-    return wait_job(client, r.json()["job_id"])
+    return wait_job(client, r.json()["job_id"], timeout)
 
 
 def probe_file(data: bytes, suffix: str):

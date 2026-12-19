@@ -59,15 +59,30 @@ def inspect(src: Path, fmt: str, kind: str) -> dict:
 
 
 def _validate_json(src: Path) -> dict:
-    """JSON must parse fully (up to the configured guard); beyond it a structural check applies."""
+    """JSON must parse fully (up to the configured guard): one document, or JSON Lines
+    (one JSON value per line, a common Notepad/log export). Beyond the guard a structural
+    check applies."""
     import json
     if src.stat().st_size > get_settings().max_structured_mb * 1024 * 1024:
         return _structural_check(src)
     try:
-        json.loads(src.read_text(encoding="utf-8-sig"))
-    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        text = src.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError as exc:
         raise AppError("json_invalid", 422) from exc
-    return {}
+    try:
+        json.loads(text)
+        return {}
+    except json.JSONDecodeError:
+        pass
+    lines = [line for line in text.splitlines() if line.strip()]
+    if not lines:
+        raise AppError("json_invalid", 422)
+    for line in lines:
+        try:
+            json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise AppError("json_invalid", 422) from exc
+    return {"records": len(lines)}
 
 
 def _validate_xml(src: Path) -> dict:
