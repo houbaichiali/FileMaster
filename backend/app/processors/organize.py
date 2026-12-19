@@ -39,7 +39,9 @@ def run(job: Job, metas: list[dict], action: str, pages: list[int] | None = None
         blank_separator: bool = False, allow_mismatched_headers: bool = False,
         region_output: str = "sheets", merge_format: str | None = None, text_separator: str = "blank",
         custom_text: str | None = None, split_method: str | None = None, split_size: int | None = None,
-        heading_level: int | None = None, allow_raw: bool = False) -> tuple[Path, dict]:
+        heading_level: int | None = None, allow_raw: bool = False,
+        image_page_size: str = "auto", image_orientation: str = "auto",
+        image_margin: str = "none", image_quality: int = 92) -> tuple[Path, dict]:
     settings = get_settings()
     total_size = sum(int(meta["size"]) for meta in metas)
     if action == "text_merge":
@@ -48,6 +50,9 @@ def run(job: Job, metas: list[dict], action: str, pages: list[int] | None = None
     if action == "text_split":
         from . import textsplit
         return textsplit.run(job, metas[0], split_method, split_size, row_ranges, heading_level, allow_raw)
+    if action == "image_merge":
+        from . import images_pdf
+        return images_pdf.merge_images(job, metas, image_page_size, image_orientation, image_margin, image_quality)
     if action.startswith("table_"):
         return spreadsheet_organize.run(job, metas, action, output_format, has_header, row_ranges,
                                         merge_axis, blank_separator, allow_mismatched_headers, region_output)

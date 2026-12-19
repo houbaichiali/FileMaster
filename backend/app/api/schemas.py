@@ -61,7 +61,7 @@ class TrimRequest(Strict):
 
 class OrganizeRequest(Strict):
     action: Literal["merge", "split", "extract", "zip", "table_merge", "table_sheets", "table_sheet_files",
-                    "table_split", "table_regions", "text_merge", "text_split"]
+                    "table_split", "table_regions", "text_merge", "text_split", "image_merge"]
     file_ids: list[str] = Field(min_length=1, max_length=50)
     pages: list[int] | None = Field(None, min_length=1, max_length=1000)
     pages_per_file: int = Field(1, ge=1, le=1000)
@@ -82,6 +82,11 @@ class OrganizeRequest(Strict):
     split_size: int | None = Field(None, ge=1, le=8 * 1024 * 1024 * 1024)
     heading_level: int | None = Field(None, ge=1, le=6)
     allow_raw: bool = False
+    # images merged into one PDF
+    image_page_size: Literal["auto", "a4", "letter"] = "auto"
+    image_orientation: Literal["auto", "portrait", "landscape"] = "auto"
+    image_margin: Literal["none", "small", "medium", "large"] = "none"
+    image_quality: int = Field(92, ge=1, le=100)
 
     @model_validator(mode="after")
     def validate_table_options(self):
@@ -109,6 +114,9 @@ class OrganizeRequest(Strict):
                 raise ValueError("split_method is required for text splitting")
         if self.action != "text_split" and (self.split_method or self.heading_level or self.allow_raw):
             raise ValueError("split options are only valid for text splitting")
+        if self.action != "image_merge" and (self.image_page_size != "auto" or self.image_orientation != "auto"
+                                             or self.image_margin != "none" or self.image_quality != 92):
+            raise ValueError("image options are only valid for image merging")
         if self.row_ranges and any(start < 1 or end < start for start, end in self.row_ranges):
             raise ValueError("invalid row range")
         return self
