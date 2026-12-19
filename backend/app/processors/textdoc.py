@@ -250,7 +250,8 @@ def _read_rtf_basic(path: Path, warns: list[str]) -> list[Elem]:
         if byte == b"{":
             depth += 1
             # \* destinations and known tables are skipped wholesale
-            if raw[i + 1:i + 3] == b"\\*" or any(raw[i + 1:i + 2 + len(k)].startswith(b"\\" + k) for k in _RTF_DESTINATIONS):
+            window = raw[i + 1:i + 2 + max(len(k) for k in _RTF_DESTINATIONS)]
+            if raw[i + 1:i + 3] == b"\\*" or any(window.startswith(("\\" + k).encode()) for k in _RTF_DESTINATIONS):
                 start = depth
                 i += 1
                 while i < n and depth >= start:
@@ -335,11 +336,12 @@ def _read_rtf_basic(path: Path, warns: list[str]) -> list[Elem]:
         j = i
         while j < n and raw[j:j + 1] not in (b"{", b"}", b"\\", b"\r", b"\n"):
             j += 1
-        chunk_bytes = raw[i:j]
         if pending_skip:
-            pending_skip = max(0, pending_skip - (j - i))
-        else:
-            runs.append((chunk_bytes.decode("cp1252", "replace"), dict(flags)))
+            skip = min(pending_skip, j - i)
+            pending_skip -= skip
+            i += skip
+        if j > i and not pending_skip:
+            runs.append((raw[i:j].decode("cp1252", "replace"), dict(flags)))
         i = j
     flush_para()
     flush_row()
@@ -951,7 +953,6 @@ def _render_elements_pdf(elements: list[Elem], out: Path) -> int:
             pages += 1
     finally:
         writer.close()
-        story.close()
     return pages
 
 
@@ -1058,6 +1059,8 @@ def merge(job, metas: list[dict], out_fmt: str, separator: str = "blank", custom
                 elif fmt in _OFFICE or fmt in ("md", "html"):
                     _guard_office_size(meta)
                     elements = read_elements(src, fmt, entry["warnings"], tmpdir)
+                    if any(e.kind == "image" for e in elements):
+                        entry["warnings"].append("images_dropped")
                     fh.write(elements_to_text(elements).encode("utf-8"))
                 else:
                     for chunk in _stream_utf8_or_ansi(src, 1024 * 1024):

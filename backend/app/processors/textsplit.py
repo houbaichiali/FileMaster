@@ -103,7 +103,8 @@ def _zip_parts(job, meta: dict, names: list[str], parts_dir: Path, folder: str) 
 
 
 # ---------------------------------------------------------------- plain-text splitting
-def _split_plain(job, meta: dict, method: str, size: int | None, ranges, tmpdir: Path):
+def _split_plain(job, meta: dict, method: str, size: int | None, ranges,
+                 heading_level: int | None, tmpdir: Path | None):
     src = storage.source_path(meta)
     stem = safe_stem(meta["original_name"])
     total_lines = None
@@ -182,6 +183,7 @@ def _split_plain(job, meta: dict, method: str, size: int | None, ranges, tmpdir:
     elif method == "words":
         # Tokens are complete only when followed by whitespace (or end of file), so words
         # split across chunk boundaries are never miscounted; the buffer stays small.
+        per = size
         token = re.compile(r"\S+\s*")
         buf, fh, part_count, part_text = "", None, 0, []
         try:
@@ -205,45 +207,87 @@ def _split_plain(job, meta: dict, method: str, size: int | None, ranges, tmpdir:
                         fh = None
                         writer.done()
                 buf = buf[pos:]
+            if part_text:
+                # final part: flush the tokens accumulated since the last boundary
+                fh.write("".join(part_text))
+                part_text = []
+                writer.done()
             if buf.strip():
                 if fh is None:
                     fh = writer.path().open("w", encoding="utf-8", newline="")
                 fh.write(buf)
             if fh is not None:
                 fh.close()
+                fh = None
         finally:
             if fh is not None:
                 fh.close()
     elif method == "size":
-        # byte-level split, cut at line boundaries so files stay text-clean
-        per, fh, written = size, None, 0
+        # byte-level split, cut at line boundaries when possible (a maximum size allows
+        # a mid-line cut when a single line is longer than the limit)
+        per = size
+        fh = None
         try:
             with open(src, "rb") as source:
-                carry = b""
+                buf = b""
                 while True:
-                    data = source.read(max(64 * 1024, min(per, 8 * 1024 * 1024)))
-                    if not data and not carry:
-                        break
-                    buf = carry + data
-                    if not data:
-                        cut = len(buf)
-                    else:
-                        cut = buf.rfind(b"\n", 0, per + 1)
-                        cut = cut + 1 if cut != -1 else min(len(buf), per)
-                    if cut == 0 and not data:
-                        cut = len(buf)
-                    if fh is None:
-                        fh = new_part()
-                    fh.write(buf[:cut].decode("utf-8", "replace"))
-                    written += cut
-                    carry = buf[cut:]
-                    if written >= per and data:
+                    data = source.read(1024 * 1024)
+                    buf += data
+                    while len(buf) >= per:
+                        window = buf[:per]
+                        cut = window.rfind(b"\n")
+                        cut = cut + 1 if cut != -1 else per
+                        if fh is None:
+                            fh = writer.path().open("wb")
+                        fh.write(buf[:cut])
+                        buf = buf[cut:]
                         fh.close()
                         fh = None
-                        written = 0
                         writer.done()
+                    if not data:
+                        if buf:
+                            fh = writer.path().open("wb")
+                            fh.write(buf)
+                            buf = b""
+                            fh.close()
+                            fh = None
+                            writer.done()
+                        break
+        finally:
             if fh is not None:
                 fh.close()
+    elif method == "headings":
+        # Markdown-style headings: a line starting with #..###### cuts a new part.
+        max_level = min(max(heading_level or 1, 1), 6)
+        heading_re = re.compile(r"^(#{1,6})\s+")
+        fh, current = None, []
+
+        def flush_part():
+            nonlocal fh, current
+            if current:
+                if fh is None:
+                    fh = writer.path().open("w", encoding="utf-8", newline="")
+                fh.write("\n".join(current) + "\n")
+                current = []
+            if fh is not None:
+                fh.close()
+                fh = None
+            writer.done()
+
+        try:
+            for line in _iter_lines(src):
+                m = heading_re.match(line.lstrip())
+                if m and len(m.group(1)) <= max_level:
+                    flush_part()
+                    current = [line]
+                else:
+                    current.append(line)
+            if current:
+                fh = writer.path().open("w", encoding="utf-8", newline="")
+                fh.write("\n".join(current) + "\n")
+            if fh is not None:
+                fh.close()
+                fh = None
         finally:
             if fh is not None:
                 fh.close()
@@ -310,7 +354,7 @@ def _split_json(job, meta: dict, method: str, size: int | None, allow_raw: bool)
     if not isinstance(data, list):
         if allow_raw:
             job._split_warnings.append("split_raw_fallback")
-            return _split_plain(job, {**meta, "format": "json"}, "size", size, None, None)
+            return _split_plain(job, {**meta, "format": "json"}, "size", size, None, None, None)
         raise AppError("json_split_structure", 422)
     per = size or 1
     fh = None
@@ -350,7 +394,7 @@ def _split_xml(job, meta: dict, size: int | None, allow_raw: bool):
     if not children:
         if allow_raw:
             job._split_warnings.append("split_raw_fallback")
-            return _split_plain(job, meta, "size", size, None, None)
+            return _split_plain(job, meta, "size", size, None, None, None)
         raise AppError("xml_split_structure", 422)
     per = size or 1
     writer = _PartWriter(job, stem, "xml", len(children) / per + 2)
@@ -407,7 +451,7 @@ def _split_html(job, meta: dict, heading_level: int | None):
                 heading_offsets.append((int(tag[1]), offset_of(self.getpos())))
 
         def handle_endtag(self, tag):
-            nonlocal body_end, head_end
+            nonlocal body_end, head_end, depth_skip
             tag = tag.lower()
             if tag in ("script", "style", "svg") and depth_skip:
                 depth_skip -= 1
@@ -431,21 +475,24 @@ def _split_html(job, meta: dict, heading_level: int | None):
     end = body_end if body_end is not None else len(text)
     writer = _PartWriter(job, stem, "html", len(boundaries) + 1)
     head_html = text[head_start:head_end] if head_start is not None and head_end is not None else ""
+    inner_head = re.sub(r"^<head[^>]*>", "", head_html, count=1, flags=re.IGNORECASE)  # offsets include the opening tag
     doctype_m = re.match(r"\s*<!DOCTYPE[^>]*>", text, re.IGNORECASE)
     doctype = doctype_m.group(0) if doctype_m else "<!DOCTYPE html>"
     parts: list[str] = []
     first = boundaries[0]
-    preamble = text[body_start:first].strip()
+    preamble = re.sub(r"^<body[^>]*>", "", text[body_start:first], count=1, flags=re.IGNORECASE).strip()
     if preamble:
         parts.append(preamble)
     for i, start in enumerate(boundaries):
         stop = boundaries[i + 1] if i + 1 < len(boundaries) else end
-        parts.append(text[start:stop].strip())
+        section = re.sub(r"</?body[^>]*>$", "", text[start:stop].strip(), count=1, flags=re.IGNORECASE).strip()
+        if section:
+            parts.append(section)
     fh = None
     try:
         for section in parts:
             fh = writer.path().open("w", encoding="utf-8")
-            fh.write(f"{doctype}\n<html><head>{head_html}</head><body>{section}\n</body></html>\n")
+            fh.write(f"{doctype}\n<html><head>{inner_head}</head><body>{section}\n</body></html>\n")
             fh.close()
             fh = None
             writer.done()
@@ -547,7 +594,7 @@ def run(job, meta: dict, method: str, size: int | None = None, ranges=None,
     elif fmt in OFFICE_FORMATS:
         parts_dir, names = _split_office(job, meta, method, size, ranges, heading_level)
     else:
-        parts_dir, names = _split_plain(job, meta, method, size, ranges, tmpdir)
+        parts_dir, names = _split_plain(job, meta, method, size, ranges, heading_level, tmpdir)
     folder = f"{safe_stem(meta['original_name'])}-parts"
     out, result = _zip_parts(job, meta, names, parts_dir, folder)
     return out, result
