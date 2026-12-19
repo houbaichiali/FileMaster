@@ -12,6 +12,7 @@ vi.mock('../services/api', async (orig) => {
     ...real,
     uploadFile: vi.fn(), startJob: vi.fn(), pollJob: vi.fn(), isJobAvailable: vi.fn(), deleteFile: vi.fn(async () => undefined),
     inspectOrganize: vi.fn(),
+    inspectTextMerge: vi.fn(),
     getFormats: vi.fn(async () => ({ conversions: {}, max_upload_mb: 20, ttl_minutes: 60, levels: [] })),
     getHealth: vi.fn(async () => ({ status: 'ok', ffmpeg: true, ffprobe: true })),
   }
@@ -277,6 +278,77 @@ describe('organize header mismatch dialog', () => {
     expect(await screen.findByTestId('result-card')).toBeInTheDocument()
     expect(m.startJob).toHaveBeenCalledWith('organize', { action: 'table_merge', file_ids: [first.id, second.id],
       output_format: 'xlsx', has_header: true, merge_axis: 'rows', blank_separator: false, allow_mismatched_headers: false })
+  })
+})
+
+describe('text files merge and split', () => {
+  const textMeta = (id: string, name: string, format: string): api.FileMeta => ({
+    id, original_name: name, format, kind: 'document', size: 100, info: {},
+    targets: [], previewable: false, compressible: false,
+  })
+
+  it('auto-selects text merge, shows the plan when elements are dropped and continues after confirmation', async () => {
+    const user = userEvent.setup()
+    const note = textMeta('a'.repeat(32), 'note.txt', 'txt')
+    const report = textMeta('b'.repeat(32), 'report.docx', 'docx')
+    m.uploadFile.mockImplementation(async (uploaded: File) => (uploaded.name === 'note.txt' ? note : report))
+    m.inspectTextMerge.mockResolvedValue({ output_format: 'txt', files: [
+      { filename: 'report.docx', format: 'docx', supported: true, notes: ['images_dropped'], elements: { images: 2 } },
+      { filename: 'note.txt', format: 'txt', supported: true, notes: [], elements: {} },
+    ] })
+    m.startJob.mockResolvedValue('i'.repeat(32))
+    m.pollJob.mockImplementation(async () => ({ id: 'i', kind: 'organize', state: 'error' as const, progress: 0, error: { code: 'internal', params: {} }, result: null }))
+    renderApp('/organize')
+    await user.upload(await screen.findByTestId('organize-file-input'), new File([new Uint8Array(4)], 'note.txt', { type: 'text/plain' }))
+    await screen.findByText('note.txt')
+    await user.upload(await screen.findByTestId('organize-file-input'), new File([new Uint8Array(4)], 'report.docx'))
+    await screen.findByText('report.docx')
+    expect(screen.getByLabelText('Opération')).toHaveValue('text_merge')
+    await user.click(screen.getByLabelText('Format du fichier fusionné'))
+    await user.selectOptions(screen.getByLabelText('Format du fichier fusionné'), 'txt')
+    await user.click(screen.getByRole('button', { name: 'Organiser' }))
+    expect(m.inspectTextMerge).toHaveBeenCalledWith({ file_ids: [note.id, report.id], output_format: 'txt' })
+    const plan = await screen.findByTestId('text-plan')
+    expect(plan.textContent).toContain('Les images sont abandonnées')
+    expect(m.startJob).not.toHaveBeenCalled()
+    await user.click(within(plan).getByRole('button', { name: 'Continuer et fusionner' }))
+    expect(m.startJob).toHaveBeenCalledWith('organize', expect.objectContaining({
+      action: 'text_merge', merge_format: 'txt', text_separator: 'blank',
+    }))
+  })
+
+  it('splits a text file by lines with the chosen size', async () => {
+    const user = userEvent.setup()
+    const note = textMeta('c'.repeat(32), 'journal.log', 'txt')
+    m.uploadFile.mockResolvedValue(note)
+    m.startJob.mockResolvedValue('j'.repeat(32))
+    m.pollJob.mockImplementation(async () => ({ id: 'j', kind: 'organize', state: 'error' as const, progress: 0, error: { code: 'internal', params: {} }, result: null }))
+    renderApp('/organize')
+    await user.upload(await screen.findByTestId('organize-file-input'), new File([new Uint8Array(4)], 'journal.log', { type: 'text/plain' }))
+    await screen.findByText('journal.log')
+    await user.selectOptions(screen.getByLabelText('Opération'), 'text_split')
+    expect(screen.getByLabelText('Opération')).toHaveValue('text_split')
+    await user.selectOptions(screen.getByLabelText('Méthode de découpage'), 'lines')
+    await user.clear(screen.getByLabelText('Lignes par fichier'))
+    await user.type(screen.getByLabelText('Lignes par fichier'), '25')
+    await user.click(screen.getByRole('button', { name: 'Organiser' }))
+    expect(m.startJob).toHaveBeenCalledWith('organize', expect.objectContaining({
+      action: 'text_split', split_method: 'lines', split_size: 25,
+    }))
+  })
+
+  it('compresses text documents through the streaming ZIP path', async () => {
+    const user = userEvent.setup()
+    const doc = textMeta('d'.repeat(32), 'notes.md', 'md')
+    m.uploadFile.mockResolvedValue(doc)
+    m.startJob.mockResolvedValue('k'.repeat(32))
+    m.pollJob.mockImplementation(async () => ({ id: 'k', kind: 'compress', state: 'error' as const, progress: 0, error: { code: 'internal', params: {} }, result: null }))
+    renderApp('/compress')
+    await user.upload(await screen.findByTestId('file-input'), new File([new Uint8Array(4)], 'notes.md', { type: 'text/markdown' }))
+    expect(await screen.findByTestId('zip-mode-note')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Compresser en ZIP' }))
+    expect(m.startJob).toHaveBeenCalledWith('compress', { file_id: doc.id, level: 'medium', output_format: 'zip' })
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
   })
 })
 
