@@ -1,6 +1,6 @@
 # Major improvements delivery report
 
-All work is on `feature/filemaster-major-improvements`. No commit, push, merge, deployment, secret, or production/deployment configuration change was made.
+The work described below was delivered on `feature/filemaster-major-improvements` and merged to `main` through PR #1. Post-audit follow-up fixes live on `fix/post-audit-improvements` and are summarized in "Post-audit update" at the end of this document. No secret and no production/deployment configuration change was made.
 
 ## Delivered by phase
 
@@ -13,7 +13,7 @@ All work is on `feature/filemaster-major-improvements`. No commit, push, merge, 
 
 ## Validation performed
 
-Latest full runs before the final single-pass row-splitting optimization: **133 backend tests passed, 14 skipped, 0 failed** (6 LibreOffice-dependent, 3 Tesseract-dependent, 5 same-format no-op cases); **37 Vitest tests passed**; **21 Playwright tests passed, 1 skipped** (large transfer is covered once in Chromium). On the final code, the spreadsheet organizer backend suite passed **9/9**, the row-split E2E passed **2/2** across Chromium/mobile, and Vitest/build passed again. Reports are retained under ignored, checkout-local `backend/.test-reports/` and `frontend/.test-reports/` directories.
+Latest full runs before the final single-pass row-splitting optimization: **133 backend tests passed, 14 skipped, 0 failed** (6 LibreOffice-dependent, 3 Tesseract-dependent, 5 same-format no-op cases); **37 Vitest tests passed**; **21 Playwright tests passed, 1 skipped** (large transfer is covered once in Chromium). On the final code, the spreadsheet organizer backend suite passed **9/9**, the row-split E2E passed **2/2** across Chromium/mobile, and Vitest/build passed again. Test report captures are checkout-local throwaway outputs: the stale committed copies have been removed and `.gitignore` now excludes them.
 
 Checks include Python compilation, complete Pytest suite, Vitest, production frontend build, Playwright against Chromium and a mobile viewport, Python dependency consistency (`pip check`), frontend installed dependency tree (`npm ls --depth=0`), translation JSON parsing, and `git diff --check`.
 
@@ -21,10 +21,8 @@ The esbuild permission failure came from Vite's config loading traversing to a p
 
 ## Limits and remaining risks
 
-- The service still has **no user authentication or per-user file isolation**. IDs are bearer capabilities. Privacy Center reports this explicitly; put the service behind trusted authentication/access controls before public exposure.
-- Repair can only rewrite a PDF or static raster image that the parser already accepts. It cannot recover missing or undecodable content; animation is unsupported and image metadata may change.
-- Analysis is deterministic and rule-based, not an LLM or semantic classifier.
-- LibreOffice is not available in this test environment, so conversions that use it as an independent spreadsheet/PDF oracle were skipped. ODS/XLS test fixtures are generated directly without LibreOffice.
+- The service still has **no user authentication or per-user file isolation**. IDs are bearer capabilities. Put the service behind trusted authentication/access controls before public exposure.
+- LibreOffice-dependent oracle checks run where LibreOffice is installed and skip elsewhere; in the post-audit environment the full suite, including those checks, passes.
 - Uploads have no application byte ceiling, but the host must have enough temporary disk space; the deployment reverse proxy remains unchanged. The checked-in Nginx request-body ceiling applies per HTTP request, while browser large-file uploads use chunks smaller than that ceiling. Processor peak disk usage is not reserved in advance. Jobs and upload sessions are in-process and are not durable across server restart or shared across multiple workers/instances.
 - Other non-byte resource protections remain, including queue depth, PDF raster pixels/pages, spreadsheet row/column format limits and FFmpeg duration. The application does not enforce OS-level per-job CPU or memory quotas; dedicated worker isolation and profiling under production-scale concurrency remain follow-up work.
 - XLS has its format's row/column limits; streaming large XLSX/ODS may lose formatting/formulas as surfaced by warnings. PDF-to-DOCX layout and OCR remain heuristic and should be reviewed for complex layouts/scans.
@@ -32,7 +30,7 @@ The esbuild permission failure came from Vite's config loading traversing to a p
 
 ## Reproduction
 
-From `backend/`, set `TEMP` and `TMP` to `.tools/tmp`, prepend `.tools/bin` to `PATH`, then run `.venv/Scripts/python.exe -m pytest -q --tb=short`. From `frontend/`, run `npm test`, `npm run build`, and `npm run test:e2e`.
+From `backend/`, run the project virtualenv interpreter (`.venv/Scripts/python.exe` on Windows, `.venv/bin/python` elsewhere): `python -m pytest -q --tb=short`. On Windows, set `TEMP`/`TMP` to `.tools/tmp` and prepend `.tools/bin` to `PATH` so ffmpeg/tesseract resolve. From `frontend/`, run `npm test`, `npm run build`, and `npm run test:e2e`.
 
 ## Source and test files changed
 
@@ -43,3 +41,15 @@ From `backend/`, set `TEMP` and `TMP` to `.tools/tmp`, prepend `.tools/bin` to `
 - Frontend tooling/E2E: `frontend/package.json`, `frontend/playwright.config.ts`, `frontend/e2e/filemaster.spec.ts`, new scripts `frontend/scripts/build.mjs`, `frontend/scripts/dev.mjs`, `frontend/scripts/preview.mjs`, `frontend/scripts/test-e2e.mjs`, `frontend/scripts/test.mjs`.
 - Frontend app: `frontend/src/App.tsx`, `frontend/src/components/FilePreview.tsx`, `frontend/src/components/GlassSidebar.tsx`, `frontend/src/components/ResultCard.tsx`, `frontend/src/hooks/useRecent.ts`, `frontend/src/pages/RecentPage.tsx`, `frontend/src/services/api.ts`, `frontend/src/pages/OrganizePage.tsx`, and all three locale files `frontend/src/locales/{ar,en,fr}/translation.json`.
 
+## Post-audit update (`fix/post-audit-improvements`)
+
+Corrections applied after the audit, each with regression coverage where applicable:
+
+1. **Table row split no longer drops rows silently:** `table_split` now surfaces rows outside the requested ranges through a translated `rows_outside_ranges` warning (FR/EN/AR) instead of silently producing fewer rows; backend regression tests added.
+2. **LibreOffice oracle test stabilized:** the reference ODS is produced by LibreOffice itself before comparing with our converter's output.
+3. **Mobile navigation dock:** the fixed bottom dock no longer clips its nine icons on narrow viewports (per-icon minimum width removed), and a global `scroll-padding-bottom` keeps programmatic scrolls and keyboard focus targets clear of the dock.
+4. **Organize header-mismatch dialog locked by tests:** Vitest coverage verifies the confirmation dialog appears before merging tables with different headers, that the confirmed options (side-by-side placement, blank separator column) reach the backend intact, and that matching headers start the merge directly.
+5. **Cross-platform e2e runner:** `frontend/scripts/test-e2e.mjs` resolves the backend virtualenv interpreter per platform (Windows `Scripts/python.exe`, otherwise `bin/python`).
+6. **Repository hygiene:** 15 stale committed test-report captures removed; `.gitignore` now covers `frontend/.test-e2e-*.txt`, `frontend/.test-reports/`, and `backend/*-report.txt`.
+
+Current validation on `fix/post-audit-improvements`: **backend 152 passed / 5 skipped / 0 failed**; **Vitest 39 passed**; `tsc --noEmit` clean; production build succeeds; **Playwright 28 passed / 2 skipped** (Chromium desktop + Pixel 7 mobile; skips are per-project conditionals).
