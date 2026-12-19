@@ -18,6 +18,23 @@ test('language switch applies RTL for Arabic and persists after reload', async (
   }
 })
 
+test('mobile dock shows every navigation icon without horizontal clipping', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'The floating dock is rendered on mobile only.')
+  await page.goto('/')
+  const dock = page.locator('nav.fixed')
+  await expect(dock).toBeVisible()
+  const links = dock.getByRole('link')
+  await expect(links).toHaveCount(9)
+  await expect.poll(async () => dock.evaluate((el) => el.scrollWidth - el.clientWidth), { timeout: 5000 }).toBeLessThanOrEqual(0)
+  const viewportWidth = page.viewportSize()!.width
+  for (const link of await links.all()) {
+    const box = await link.boundingBox()
+    expect(box).not.toBeNull()
+    expect(box!.x).toBeGreaterThanOrEqual(-1)
+    expect(box!.x + box!.width).toBeLessThanOrEqual(viewportWidth + 1)
+  }
+})
+
 test('theme switch persists and has no flash on reload', async ({ page }) => {
   await page.goto('/')
   await page.getByTestId('theme-switcher').click()

@@ -4,13 +4,14 @@ import { vi } from 'vitest'
 import i18n, { readStoredLang } from '../i18n'
 import * as api from '../services/api'
 import { addRecent } from '../hooks/useRecent'
-import { audioMeta, imageMeta, renderApp } from './utils'
+import { audioMeta, imageMeta, renderApp, sheetMeta } from './utils'
 
 vi.mock('../services/api', async (orig) => {
   const real = await orig<typeof import('../services/api')>()
   return {
     ...real,
     uploadFile: vi.fn(), startJob: vi.fn(), pollJob: vi.fn(), isJobAvailable: vi.fn(), deleteFile: vi.fn(async () => undefined),
+    inspectOrganize: vi.fn(),
     getFormats: vi.fn(async () => ({ conversions: {}, max_upload_mb: 20, ttl_minutes: 60, levels: [] })),
     getHealth: vi.fn(async () => ({ status: 'ok', ffmpeg: true, ffprobe: true })),
   }
@@ -208,6 +209,74 @@ describe('compress and editors', () => {
     expect(end).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByRole('button', { name: 'Couper et exporter' })).toBeEnabled()
     expect(end).toHaveValue('99')
+  })
+})
+
+describe('organize header mismatch dialog', () => {
+  it('asks before merging tables with different headers and sends the confirmed options', async () => {
+    const user = userEvent.setup()
+    const first = { ...sheetMeta, id: 'c'.repeat(32), original_name: 'people.csv', format: 'csv' }
+    const second = { ...sheetMeta, id: 'd'.repeat(32), original_name: 'sales.tsv', format: 'tsv' }
+    m.uploadFile.mockImplementation(async (uploaded: File) => (uploaded.name === 'people.csv' ? first : second))
+    m.inspectOrganize.mockResolvedValue({ header_mismatch: true, tables: [
+      { filename: 'people.csv', sheets: 1, columns: ['id', 'name'] },
+      { filename: 'sales.tsv', sheets: 1, columns: ['product', 'qty'] },
+    ] })
+    m.startJob.mockResolvedValue('g'.repeat(32))
+    m.pollJob.mockImplementation(async () => ({ id: 'g', kind: 'organize', state: 'error' as const, progress: 0, error: { code: 'invalid_output', params: {} }, result: null }))
+    renderApp('/organize')
+    // The page renders one hidden input per card; re-query it before each upload
+    // because the empty-state card (and its input) is replaced once a file lands.
+    await user.upload(await screen.findByTestId('organize-file-input'), new File([new Uint8Array(4)], 'people.csv', { type: 'text/csv' }))
+    await screen.findByText('people.csv')
+    await user.upload(await screen.findByTestId('organize-file-input'), new File([new Uint8Array(4)], 'sales.tsv', { type: 'text/tab-separated-values' }))
+    await screen.findByText('sales.tsv')
+    expect(screen.getByLabelText('Opération')).toHaveValue('table_merge')
+
+    await user.click(screen.getByRole('button', { name: 'Organiser' }))
+    expect(m.inspectOrganize).toHaveBeenCalledWith({ file_ids: [first.id, second.id], output_format: 'xlsx', has_header: true })
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Les noms de colonnes sont différents')
+    expect(within(alert).getByText('people.csv:')).toBeInTheDocument()
+    expect(within(alert).getByText('sales.tsv:')).toBeInTheDocument()
+    expect(alert.textContent).toContain('id, name')
+    expect(alert.textContent).toContain('product, qty')
+    // the job must NOT start while the dialog is open
+    expect(m.startJob).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('radio', { name: 'Ajouter les tableaux côte à côte' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Insérer une colonne vide entre les tableaux' }))
+    await user.click(screen.getByRole('button', { name: 'Continuer avec ces options' }))
+    expect(m.startJob).toHaveBeenCalledWith('organize', { action: 'table_merge', file_ids: [first.id, second.id],
+      output_format: 'xlsx', has_header: true, merge_axis: 'columns', blank_separator: true, allow_mismatched_headers: true })
+  })
+
+  it('starts the merge directly when the headers match', async () => {
+    const user = userEvent.setup()
+    const first = { ...sheetMeta, id: 'c'.repeat(32), original_name: 'one.csv', format: 'csv' }
+    const second = { ...sheetMeta, id: 'd'.repeat(32), original_name: 'two.tsv', format: 'tsv' }
+    m.uploadFile.mockImplementation(async (uploaded: File) => (uploaded.name === 'one.csv' ? first : second))
+    m.inspectOrganize.mockResolvedValue({ header_mismatch: false, tables: [
+      { filename: 'one.csv', sheets: 1, columns: ['id'] }, { filename: 'two.tsv', sheets: 1, columns: ['id'] }] })
+    m.startJob.mockResolvedValue('h'.repeat(32))
+    m.pollJob.mockImplementation(async (_id, onUpdate) => {
+      const job = { id: 'h', kind: 'organize', state: 'done' as const, progress: 1, error: null, result: { filename: 'organized-table.xlsx', original_name: 'organized-table.xlsx', format: 'xlsx', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', size: 3000, original_size: 5000, saved_bytes: 2000, saved_percent: 40, previewable: false, kind: 'spreadsheet' as const, compressible: false, warnings: [], details: {} } }
+      onUpdate(job)
+      return job
+    })
+    renderApp('/organize')
+    await user.upload(await screen.findByTestId('organize-file-input'), new File([new Uint8Array(4)], 'one.csv', { type: 'text/csv' }))
+    await screen.findByText('one.csv')
+    await user.upload(await screen.findByTestId('organize-file-input'), new File([new Uint8Array(4)], 'two.tsv', { type: 'text/tab-separated-values' }))
+    await screen.findByText('two.tsv')
+    await user.click(screen.getByRole('button', { name: 'Organiser' }))
+    expect(m.inspectOrganize).toHaveBeenCalled()
+    await waitFor(() => expect(m.startJob).toHaveBeenCalled())
+    // no confirmation dialog when the headers already match
+    expect(screen.queryByText('Les noms de colonnes sont différents')).not.toBeInTheDocument()
+    expect(await screen.findByTestId('result-card')).toBeInTheDocument()
+    expect(m.startJob).toHaveBeenCalledWith('organize', { action: 'table_merge', file_ids: [first.id, second.id],
+      output_format: 'xlsx', has_header: true, merge_axis: 'rows', blank_separator: false, allow_mismatched_headers: false })
   })
 })
 

@@ -23,7 +23,7 @@ if (existsSync(ffprobe)) env.FILEMASTER_FFPROBE_PATH ??= ffprobe
 const build = spawnSync(process.execPath, ['scripts/build.mjs'], { cwd: frontend, env, stdio: 'inherit' })
 if (build.status !== 0) process.exit(build.status ?? 1)
 
-const backendPython = path.join(backend, '.venv', 'Scripts', 'python.exe')
+const backendPython = path.join(backend, '.venv', process.platform === 'win32' ? path.join('Scripts', 'python.exe') : path.join('bin', 'python'))
 const cli = path.join(frontend, 'node_modules', '@playwright', 'test', 'cli.js')
 const servers = [
   spawn(backendPython, ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '8000'], { cwd: backend, env, stdio: 'inherit' }),
