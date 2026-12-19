@@ -408,6 +408,7 @@
     "ocr_unavailable": "OCR is not installed on the server: scanned pages were inserted as images.",
     "ocr_no_text": "No text could be recognised on some scanned pages: they were inserted as images.",
     "image_skipped": "Some images could not be embedded and were skipped.",
-    "organization_formatting_dropped": "Source cell formatting was omitted while tables were reorganized."
+    "organization_formatting_dropped": "Source cell formatting was omitted while tables were reorganized.",
+    "rows_outside_ranges": "Some data rows are not part of any requested range and were not included in the generated files."
   }
 }

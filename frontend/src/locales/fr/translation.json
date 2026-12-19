@@ -408,6 +408,7 @@
     "ocr_unavailable": "L’OCR n’est pas installé sur le serveur : les pages numérisées ont été insérées comme images.",
     "ocr_no_text": "Aucun texte n’a pu être reconnu sur certaines pages numérisées : elles ont été insérées comme images.",
     "image_skipped": "Certaines images n’ont pas pu être intégrées et ont été ignorées.",
-    "organization_formatting_dropped": "La mise en forme des cellules source n’a pas été conservée pendant l’organisation."
+    "organization_formatting_dropped": "La mise en forme des cellules source n’a pas été conservée pendant l’organisation.",
+    "rows_outside_ranges": "Certaines lignes de données ne font partie d'aucune plage demandée et n'ont pas été incluses dans les fichiers générés."
   }
 }
