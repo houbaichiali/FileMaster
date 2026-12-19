@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     ffmpeg_path: str = "ffmpeg"
     ffprobe_path: str = "ffprobe"
+    soffice_path: str = "soffice"  # LibreOffice: higher-fidelity DOC/RTF/ODT handling when installed
+    soffice_timeout_s: int = Field(300, ge=5)
+    max_structured_mb: int = Field(512, ge=1)  # full in-memory parse guard for JSON/XML operations
+    max_office_mb: int = Field(512, ge=1)  # in-memory DOM guard for DOCX/ODT document trees
     static_dir: str = ""  # optional: serve a built frontend from the API container
 
     @property

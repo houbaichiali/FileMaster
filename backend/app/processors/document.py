@@ -1,9 +1,11 @@
-"""Document conversion (PDF / DOCX / TXT) and PDF compression.
+"""Document conversion (PDF / DOCX / TXT and the text formats) and PDF compression.
 
 Limitations (also surfaced in the UI and README):
  * DOCX -> PDF is a text-and-structure rendering (headings, bold/italic/underline, tables, alignment);
    images, headers/footers and custom fonts are not reproduced.
  * PDF -> DOCX / TXT extracts text only; scanned (image-only) PDFs contain no text and are rejected.
+ * MD / HTML / RTF / ODT / DOC convert through the text element stream; DOC/RTF/ODT keep their
+   images via LibreOffice when installed, otherwise a documented basic rendering is used.
 """
 import html
 import difflib
@@ -202,8 +204,50 @@ def convert(src_fmt: str, target: str, src: Path, out: Path, on_progress=None) -
     fn = {("pdf", "txt"): pdf_to_txt, ("pdf", "docx"): pdf_to_docx, ("docx", "txt"): docx_to_txt,
           ("docx", "pdf"): docx_to_pdf, ("txt", "docx"): txt_to_docx, ("txt", "pdf"): txt_to_pdf}.get((src_fmt, target))
     if fn is None:
+        if src_fmt in ("md", "html", "rtf", "odt", "doc", "xml", "json"):
+            return _convert_via_textdoc(src_fmt, target, src, out)
         raise AppError("unsupported_conversion", 400)
     return fn(src, out, on_progress) if fn in (pdf_to_txt, pdf_to_docx) else fn(src, out)
+
+
+def _convert_via_textdoc(src_fmt: str, target: str, src: Path, out: Path) -> dict:
+    """Conversions for Markdown / HTML / RTF / ODT / DOC / XML / JSON, built on the text
+    element stream used by file merging. DOC/RTF/ODT prefer LibreOffice when installed."""
+    import shutil
+    import tempfile
+
+    from . import soffice, textdoc
+    warns: list[str] = []
+    with tempfile.TemporaryDirectory() as td:
+        tmpdir = Path(td)
+        if target == "txt":
+            elements = textdoc.read_elements(src, src_fmt, warns, tmpdir)
+            out.write_text(textdoc.elements_to_text(elements) + "\n", encoding="utf-8")
+            return {"warnings": list(dict.fromkeys(warns))}
+        if target == "docx":
+            import docx
+            elements = textdoc.read_elements(src, src_fmt, warns, tmpdir)
+            d = docx.Document()
+            textdoc._add_elems_to_docx(d, elements)
+            d.save(str(out))
+            return {"warnings": list(dict.fromkeys(warns))}
+        # pdf
+        if src_fmt in textdoc._OFFICE and soffice.available():
+            try:
+                rendered = soffice.to_pdf(src, tmpdir / "lo")
+                shutil.copyfile(rendered, out)
+                return {"converter": "libreoffice"}
+            except AppError as exc:
+                if exc.code != "conversion_failed":
+                    raise
+            warns.append("basic_conversion")
+        elif src_fmt in textdoc._OFFICE:
+            warns.append("basic_conversion")
+        elements = textdoc.read_elements(src, src_fmt, warns, tmpdir)
+        if any(e.kind == "image" for e in elements):
+            warns.append("rendered_without_images")
+        pages = textdoc._render_elements_pdf(elements, out)
+        return {"pages": pages, "warnings": list(dict.fromkeys(warns))}
 
 
 # ---- PDF compression ----------------------------------------------------------------------------

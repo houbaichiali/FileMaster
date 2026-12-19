@@ -60,7 +60,8 @@ class TrimRequest(Strict):
 
 
 class OrganizeRequest(Strict):
-    action: Literal["merge", "split", "extract", "zip", "table_merge", "table_sheets", "table_sheet_files", "table_split", "table_regions"]
+    action: Literal["merge", "split", "extract", "zip", "table_merge", "table_sheets", "table_sheet_files",
+                    "table_split", "table_regions", "text_merge", "text_split"]
     file_ids: list[str] = Field(min_length=1, max_length=50)
     pages: list[int] | None = Field(None, min_length=1, max_length=1000)
     pages_per_file: int = Field(1, ge=1, le=1000)
@@ -71,6 +72,16 @@ class OrganizeRequest(Strict):
     blank_separator: bool = False
     allow_mismatched_headers: bool = False
     region_output: Literal["sheets", "files"] = "sheets"
+    # text file management
+    merge_format: Literal["txt", "docx", "pdf"] | None = None
+    text_separator: Literal["none", "blank", "page", "custom"] = "blank"
+    custom_text: str | None = Field(None, min_length=1, max_length=2000)
+    split_method: Literal["lines", "chars", "words", "paragraphs", "size", "ranges", "headings",
+                          "json_array", "jsonl", "xml_elements", "html_sections",
+                          "doc_sections", "doc_paragraphs", "doc_ranges"] | None = None
+    split_size: int | None = Field(None, ge=1, le=8 * 1024 * 1024 * 1024)
+    heading_level: int | None = Field(None, ge=1, le=6)
+    allow_raw: bool = False
 
     @model_validator(mode="after")
     def validate_table_options(self):
@@ -78,10 +89,26 @@ class OrganizeRequest(Strict):
             raise ValueError("output_format is required for spreadsheet organization")
         if self.action == "table_split" and not self.row_ranges:
             raise ValueError("row_ranges is required for table splitting")
-        if self.action != "table_split" and self.row_ranges:
-            raise ValueError("row_ranges is only valid for table splitting")
+        if self.action not in ("table_split", "text_split") and self.row_ranges:
+            raise ValueError("row_ranges is only valid for range splitting")
         if self.action != "table_merge" and (self.merge_axis != "rows" or self.blank_separator or self.allow_mismatched_headers):
             raise ValueError("merge options are only valid for table merging")
+        if self.action == "text_merge":
+            if not self.merge_format:
+                raise ValueError("merge_format is required for text merging")
+            if len(self.file_ids) < 2:
+                raise ValueError("text merging needs at least two files")
+            if self.text_separator == "custom" and not self.custom_text:
+                raise ValueError("custom_text is required for the custom separator")
+            if self.custom_text and self.text_separator != "custom":
+                raise ValueError("custom_text is only valid with the custom separator")
+        if self.action == "text_split":
+            if len(self.file_ids) != 1:
+                raise ValueError("text splitting works on a single file")
+            if not self.split_method:
+                raise ValueError("split_method is required for text splitting")
+        if self.action != "text_split" and (self.split_method or self.heading_level or self.allow_raw):
+            raise ValueError("split options are only valid for text splitting")
         if self.row_ranges and any(start < 1 or end < start for start, end in self.row_ranges):
             raise ValueError("invalid row range")
         return self
@@ -91,6 +118,11 @@ class SpreadsheetInspectRequest(Strict):
     file_ids: list[str] = Field(min_length=2, max_length=50)
     output_format: Literal["csv", "tsv", "xls", "xlsx", "ods"]
     has_header: bool = True
+
+
+class TextInspectRequest(Strict):
+    file_ids: list[str] = Field(min_length=2, max_length=50)
+    output_format: Literal["txt", "docx", "pdf"]
 
 
 class UploadSessionRequest(Strict):
