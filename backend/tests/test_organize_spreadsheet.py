@@ -247,3 +247,50 @@ def test_removed_tools_are_no_longer_exposed_by_the_api(client):
     assert client.get(f"/api/files/{'0' * 32}/analysis").status_code == 404
     assert client.post("/api/workflow", json={}).status_code == 404
     assert client.post("/api/repair", json={}).status_code == 404
+
+
+def test_split_never_silently_drops_rows_after_the_last_range(client, tmp_path):
+    source = tmp_path / "data.csv"
+    source.write_text("id,value\n" + "".join(f"{n},v{n}\n" for n in range(1, 11)), encoding="utf-8")
+    meta = upload(client, source).json()
+    job = _start(client, {"action": "table_split", "file_ids": [meta["id"]], "output_format": "csv",
+                          "has_header": True, "row_ranges": [[1, 4]]})
+    archive = zipfile.ZipFile(io.BytesIO(_result_bytes(client, job)))
+    try:
+        assert archive.namelist() == ["rows-1-4.csv"]
+        assert archive.read("rows-1-4.csv").decode("utf-8-sig").splitlines() == ["id,value", "1,v1", "2,v2", "3,v3", "4,v4"]
+    finally:
+        archive.close()
+    assert "rows_outside_ranges" in job["result"]["warnings"]
+    assert job["result"]["details"]["rows"] == 10
+    assert job["result"]["details"]["excluded_rows"] == 6
+
+
+def test_split_warns_for_rows_skipped_inside_a_gap_between_ranges(client, tmp_path):
+    source = tmp_path / "gap.csv"
+    source.write_text("id\n1\n2\n3\n4\n5\n6\n", encoding="utf-8")
+    meta = upload(client, source).json()
+    job = _start(client, {"action": "table_split", "file_ids": [meta["id"]], "output_format": "csv",
+                          "has_header": True, "row_ranges": [[1, 2], [5, 6]]})
+    archive = zipfile.ZipFile(io.BytesIO(_result_bytes(client, job)))
+    try:
+        assert archive.namelist() == ["rows-1-2.csv", "rows-5-6.csv"]
+    finally:
+        archive.close()
+    assert "rows_outside_ranges" in job["result"]["warnings"]
+    assert job["result"]["details"]["excluded_rows"] == 2
+
+
+def test_split_full_coverage_stays_warning_free(client, tmp_path):
+    source = tmp_path / "full.csv"
+    source.write_text("id\n1\n2\n3\n", encoding="utf-8")
+    meta = upload(client, source).json()
+    job = _start(client, {"action": "table_split", "file_ids": [meta["id"]], "output_format": "csv",
+                          "has_header": True, "row_ranges": [[1, 3]]})
+    archive = zipfile.ZipFile(io.BytesIO(_result_bytes(client, job)))
+    try:
+        assert archive.namelist() == ["rows-1-3.csv"]
+    finally:
+        archive.close()
+    assert "rows_outside_ranges" not in job["result"]["warnings"]
+    assert job["result"]["details"]["excluded_rows"] == 0
