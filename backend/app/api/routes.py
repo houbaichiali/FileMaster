@@ -215,7 +215,10 @@ def organize_files(req: OrganizeRequest):
         raise AppError("organize_multiple_spreadsheets_required", 422)
     if req.action == "table_split" and len(metas) != 1:
         raise AppError("invalid_organize_inputs", 422)
-    if req.action == "text_merge":
+    if req.action == "image_merge":
+        if any(meta["kind"] != "image" for meta in metas):
+            raise AppError("organize_images_required", 415)
+    elif req.action == "text_merge":
         if len(metas) < 2:
             raise AppError("organize_text_merge_requires_two", 422)
         if any(meta["format"] not in TEXT_FAMILY | {"pdf"} for meta in metas):
@@ -242,7 +245,8 @@ def organize_files(req: OrganizeRequest):
         j, metas, req.action, req.pages, req.pages_per_file, req.output_format, req.has_header, req.row_ranges,
         req.merge_axis, req.blank_separator, req.allow_mismatched_headers, req.region_output,
         req.merge_format, req.text_separator, req.custom_text, req.split_method, req.split_size,
-        req.heading_level, req.allow_raw),
+        req.heading_level, req.allow_raw, req.image_page_size, req.image_orientation,
+        req.image_margin, req.image_quality),
                                 metas[0]["id"] if len(metas) == 1 else None, tuple(ids))
     return {"job_id": job.id}
 
