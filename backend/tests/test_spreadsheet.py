@@ -276,7 +276,7 @@ def test_zip_bomb_is_rejected(client, tmp_path):
 
 def test_entity_expansion_attack_does_not_hang(client, tmp_path):
     lol = '<?xml version="1.0"?><!DOCTYPE lolz [<!ENTITY lol "lol">' + "".join(
-        f'<!ENTITY lol{i} "{"&lol%d;" % (i - 1) * 10}">' if i else "" for i in range(1, 10)).replace("&lol0;", "&lol;") + "]><lolz>&lol9;</lolz>"
+        f'<!ENTITY lol{i} "{ "&lol%d;" % (i - 1) * 10 }">' if i else "" for i in range(1, 10)).replace("&lol0;", "&lol;") + "]><lolz>&lol9;</lolz>"
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
         zf.writestr("mimetype", "application/vnd.oasis.opendocument.spreadsheet"); zf.writestr("content.xml", lol)
@@ -296,7 +296,8 @@ needs_lo = pytest.mark.skipif(not LO, reason="LibreOffice not installed")
 def test_libreoffice_made_files_convert_correctly(client, sheets, tmp_path):
     """Files produced by LibreOffice (independent writer) are read correctly by our readers."""
     for fmt in ("ods", "xls"):
-        src = sheets["ods"] if fmt == "ods" else lo_convert(sheets["xlsx"], "xls", tmp_path / "lo_xls")
+        src = lo_convert(sheets["xlsx"], fmt, tmp_path / f"lo_{fmt}")
+        assert src is not None, f"LibreOffice could not produce the {fmt} oracle file"
         _, job = convert(client, src, "xlsx")
         assert job["state"] == "done", job
         ws = openpyxl.load_workbook(io.BytesIO(fetch(client, job)))["Ventes"]
