@@ -276,7 +276,7 @@ def test_zip_bomb_is_rejected(client, tmp_path):
 
 def test_entity_expansion_attack_does_not_hang(client, tmp_path):
     lol = '<?xml version="1.0"?><!DOCTYPE lolz [<!ENTITY lol "lol">' + "".join(
-        f'<!ENTITY lol{i} "{ "&lol%d;" % (i - 1) * 10 }">' if i else "" for i in range(1, 10)).replace("&lol0;", "&lol;") + "]><lolz>&lol9;</lolz>"
+        f'<!ENTITY lol{i} "{"&lol%d;" % (i - 1) * 10}">' if i else "" for i in range(1, 10)).replace("&lol0;", "&lol;") + "]><lolz>&lol9;</lolz>"
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
         zf.writestr("mimetype", "application/vnd.oasis.opendocument.spreadsheet"); zf.writestr("content.xml", lol)
