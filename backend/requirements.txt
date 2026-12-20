@@ -4,7 +4,9 @@ pydantic>=2.7,<3
 pydantic-settings>=2.3,<3
 python-multipart>=0.0.9
 Pillow>=10.4
-PyMuPDF>=1.24.10
+# >= 1.28.2: older MuPDF builds ignore <td colspan> when rendering HTML (Story),
+# which turns merged PDF table headers into separate cells and breaks PDF→DOCX reconstruction
+PyMuPDF>=1.28.2
 python-docx>=1.1
 openpyxl>=3.1
 xlrd>=2.0.1
