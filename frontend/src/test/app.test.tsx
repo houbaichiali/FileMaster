@@ -352,6 +352,54 @@ describe('text files merge and split', () => {
   })
 })
 
+describe('images merged into one PDF', () => {
+  const imageMetaFor = (id: string, name: string, format: string): api.FileMeta => ({
+    id, original_name: name, format, kind: 'image', size: 1000, info: { width: 800, height: 600 },
+    targets: [], previewable: true, compressible: true,
+  })
+
+  it('auto-selects image merge, offers the page options and sends them with the job', async () => {
+    const user = userEvent.setup()
+    const first = imageMetaFor('a'.repeat(32), 'first.png', 'png')
+    const second = imageMetaFor('b'.repeat(32), 'second.jpg', 'jpg')
+    m.uploadFile.mockImplementation(async (uploaded: File) => (uploaded.name === 'first.png' ? first : second))
+    m.startJob.mockResolvedValue('l'.repeat(32))
+    m.pollJob.mockImplementation(async () => ({ id: 'l', kind: 'organize', state: 'error' as const, progress: 0, error: { code: 'internal', params: {} }, result: null }))
+    renderApp('/organize')
+    await user.upload(await screen.findByTestId('organize-file-input'), new File([new Uint8Array(4)], 'first.png', { type: 'image/png' }))
+    await screen.findByText('first.png')
+    await user.upload(await screen.findByTestId('organize-file-input'), new File([new Uint8Array(4)], 'second.jpg', { type: 'image/jpeg' }))
+    await screen.findByText('second.jpg')
+    expect(screen.getByLabelText('Opération')).toHaveValue('image_merge')
+    await user.selectOptions(screen.getByLabelText('Format des pages'), 'a4')
+    await user.selectOptions(screen.getByLabelText('Orientation'), 'portrait')
+    await user.selectOptions(screen.getByLabelText('Marges'), 'small')
+    await user.selectOptions(screen.getByLabelText('Qualité des images'), '80')
+    await user.click(screen.getByRole('button', { name: 'Organiser' }))
+    expect(m.startJob).toHaveBeenCalledWith('organize', expect.objectContaining({
+      action: 'image_merge', file_ids: [first.id, second.id],
+      image_page_size: 'a4', image_orientation: 'portrait', image_margin: 'small', image_quality: 80,
+    }))
+  })
+
+  it('leaves the orientation on automatic while pages fit each image', async () => {
+    const user = userEvent.setup()
+    const only = imageMetaFor('m'.repeat(32), 'photo.png', 'png')
+    m.uploadFile.mockResolvedValue(only)
+    m.startJob.mockResolvedValue('n'.repeat(32))
+    m.pollJob.mockImplementation(async () => ({ id: 'n', kind: 'organize', state: 'error' as const, progress: 0, error: { code: 'internal', params: {} }, result: null }))
+    renderApp('/organize')
+    await user.upload(await screen.findByTestId('organize-file-input'), new File([new Uint8Array(4)], 'photo.png', { type: 'image/png' }))
+    await screen.findByText('photo.png')
+    expect(screen.getByLabelText('Opération')).toHaveValue('image_merge')
+    expect(screen.getByLabelText('Orientation')).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Organiser' }))
+    expect(m.startJob).toHaveBeenCalledWith('organize', expect.objectContaining({
+      action: 'image_merge', image_page_size: 'auto', image_orientation: 'auto', image_margin: 'none', image_quality: 92,
+    }))
+  })
+})
+
 describe('recent files', () => {
   it('lists processed files and marks expired ones', async () => {
     const user = userEvent.setup()
