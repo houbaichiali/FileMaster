@@ -127,7 +127,8 @@
       "table_sheet_files": "تُصدّر كل ورقة في ملف مصنف مستقل، ثم تُجمع الملفات في أرشيف ZIP واحد.",
       "table_regions": "يبحث عن الجداول المفصولة بصف أو عمود فارغ على الأقل، ثم يضع كل جدول في ورقة أو ملف منفصل حسب اختيارك.",
       "text_merge": "يمكن خلط TXT و Markdown و HTML و XML و JSON و RTF و ODT و DOC و DOCX و CSV و TSV، إضافة إلى ملفات PDF. يُنتج ملف واحد مدموج حقيقي (وليس ZIP). يخبرك FileMaster قبل المعالجة بما لا يمكن حفظه.",
-      "text_split": "يُقسم النص البسيط حسب الأسطر أو الأحرف أو الكلمات أو الفقرات أو الحجم أو النطاقات؛ ويبقى JSON و XML صالحين؛ ويُقطع DOCX/ODT/DOC/RTF عند العناوين أو الفقرات. تأتي النتائج المتعددة في ملف ZIP."
+      "text_split": "يُقسم النص البسيط حسب الأسطر أو الأحرف أو الكلمات أو الفقرات أو الحجم أو النطاقات؛ ويبقى JSON و XML صالحين؛ ويُقطع DOCX/ODT/DOC/RTF عند العناوين أو الفقرات. تأتي النتائج المتعددة في ملف ZIP.",
+      "image_merge": "تصبح كل صورة صفحة واحدة بالترتيب المعروض أعلاه. تُدمج ملفات JPEG كما هي؛ وتتبع الصيغ الأخرى الجودة المختارة."
     },
     "tableMerge": "ضم الصفوف في جدول واحد",
     "tableSheets": "إبقاء الجداول في أوراق منفصلة",
@@ -152,6 +153,7 @@
     "continueMerge": "المتابعة بهذه الخيارات",
     "textMerge": "دمج الملفات النصية في ملف واحد",
     "textSplit": "تقسيم ملف نصي",
+    "imageMerge": "دمج الصور في ملف PDF واحد",
     "moveUp": "نقل {name} إلى الأعلى",
     "moveDown": "نقل {name} إلى الأسفل",
     "text": {
@@ -214,6 +216,35 @@
       "external_image_skipped": "صورة تشير إلى عنوان خارجي وسيتم تجاهلها",
       "missing_image": "صورة مضمّنة مفقودة من هذا الملف",
       "doc_requires_converter": "ملفات Word القديمة ‏(.doc) تتطلب LibreOffice على الخادم"
+    },
+    "images": {
+      "pageSize": "تنسيق الصفحة",
+      "sizes": {
+        "auto": "حسب كل صورة",
+        "a4": "حجم A4",
+        "letter": "Letter الأمريكي"
+      },
+      "orientation": "الاتجاه",
+      "orientationAutoHint": "مع تنسيق الحسب كل صورة، تأخذ كل صفحة اتجاه صورتها تلقائيًا.",
+      "orientations": {
+        "auto": "تلقائي",
+        "portrait": "طولي",
+        "landscape": "عرضي"
+      },
+      "margin": "الهوامش",
+      "margins": {
+        "none": "بدون",
+        "small": "ضيقة",
+        "medium": "عادية",
+        "large": "واسعة"
+      },
+      "quality": "جودة الصور",
+      "qualities": {
+        "lossless": "بدون فقدان (100)",
+        "high": "عالية (92)",
+        "medium": "متوسطة (80)",
+        "lighter": "أخف (60)"
+      }
     }
   },
   "compress": {
@@ -474,6 +505,8 @@
     "html_no_sections": "لم يُعثر على عناوين (h1–h6): لا يمكن اكتشاف أقسام HTML.",
     "doc_no_sections": "لم يُعثر على عناوين في هذا المستند: التقسيم حسب العناوين يتطلب وجودها.",
     "organize_text_required": "تعمل هذه العملية على الملفات النصية (TXT و MD و HTML و XML و JSON و RTF و ODT و DOC و DOCX و CSV و TSV).",
+    "organize_images_required": "تعمل هذه العملية على ملفات الصور فقط (JPG وPNG وWEBP وBMP وTIFF).",
+    "image_margin_too_large": "الهوامش المختارة لا تتسع في تنسيق الصفحة هذا.",
     "organize_text_merge_requires_two": "اختر ملفين نصيين على الأقل لدمجهما.",
     "text_split_method_invalid": "طريقة التقسيم هذه لا تنطبق على هذا النوع من الملفات.",
     "conversion_failed": "فشل محول المستندات في معالجة هذا الملف."
@@ -500,6 +533,7 @@
     "external_image_skipped": "تم تجاهل صورة تشير إلى عنوان خارجي.",
     "missing_image": "صورة مضمّنة كانت مفقودة وتم تجاهلها.",
     "split_raw_fallback": "لم تسمح البنية بقسمة نظيفة: قُطع الملف عند حدود بايتات خام.",
-    "office_split_docx_output": "تُسلّم أجزاء ODT/DOC/RTF كملفات .docx."
+    "office_split_docx_output": "تُسلّم أجزاء ODT/DOC/RTF كملفات .docx.",
+    "images_reencoded": "تم تحويل بعض الصور إلى JPEG حسب الجودة المختارة."
   }
 }

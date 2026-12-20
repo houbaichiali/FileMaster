@@ -127,7 +127,8 @@
       "table_sheet_files": "Chaque feuille est exportée dans son propre classeur, puis tous les fichiers sont réunis dans une archive ZIP.",
       "table_regions": "Recherche les tableaux séparés par au moins une ligne ou colonne vide. Choisissez de placer chaque tableau détecté sur une feuille ou dans un fichier séparé.",
       "text_merge": "TXT, Markdown, HTML, XML, JSON, RTF, ODT, DOC, DOCX, CSV et TSV peuvent être mélangés, ainsi que les PDF. Un seul vrai fichier fusionné est produit (jamais un ZIP). FileMaster indique avant le traitement ce qui ne peut pas être conservé.",
-      "text_split": "Le texte simple se découpe par lignes, caractères, mots, paragraphes, taille ou plages ; JSON et XML restent valides ; DOCX/ODT/DOC/RTF se coupent aux titres ou aux paragraphes. Les résultats multiples arrivent dans un ZIP."
+      "text_split": "Le texte simple se découpe par lignes, caractères, mots, paragraphes, taille ou plages ; JSON et XML restent valides ; DOCX/ODT/DOC/RTF se coupent aux titres ou aux paragraphes. Les résultats multiples arrivent dans un ZIP.",
+      "image_merge": "Chaque image devient une page, dans l'ordre affiché ci-dessus. Les JPEG sont intégrés tels quels ; les autres formats suivent la qualité choisie."
     },
     "tableMerge": "Ajouter les lignes dans un seul tableau",
     "tableSheets": "Garder les tableaux sur des feuilles séparées",
@@ -152,6 +153,7 @@
     "continueMerge": "Continuer avec ces options",
     "textMerge": "Fusionner des fichiers texte en un seul",
     "textSplit": "Découper un fichier texte",
+    "imageMerge": "Fusionner des images en un PDF",
     "moveUp": "Monter {name}",
     "moveDown": "Descendre {name}",
     "text": {
@@ -214,6 +216,35 @@
       "external_image_skipped": "Une image pointe vers une adresse externe et est ignorée",
       "missing_image": "Une image intégrée est absente de ce fichier",
       "doc_requires_converter": "Les anciens fichiers Word (.doc) nécessitent LibreOffice sur le serveur"
+    },
+    "images": {
+      "pageSize": "Format des pages",
+      "sizes": {
+        "auto": "Ajustée à chaque image",
+        "a4": "A4",
+        "letter": "Letter (US)"
+      },
+      "orientation": "Orientation",
+      "orientationAutoHint": "Avec le format ajusté à chaque image, la page prend automatiquement l'orientation de l'image.",
+      "orientations": {
+        "auto": "Automatique",
+        "portrait": "Portrait",
+        "landscape": "Paysage"
+      },
+      "margin": "Marges",
+      "margins": {
+        "none": "Aucune",
+        "small": "Étroites",
+        "medium": "Normales",
+        "large": "Larges"
+      },
+      "quality": "Qualité des images",
+      "qualities": {
+        "lossless": "Sans perte (100)",
+        "high": "Élevée (92)",
+        "medium": "Moyenne (80)",
+        "lighter": "Plus légère (60)"
+      }
     }
   },
   "compress": {
@@ -474,6 +505,8 @@
     "html_no_sections": "Aucun titre (h1–h6) trouvé : les sections HTML ne peuvent pas être détectées.",
     "doc_no_sections": "Aucun titre trouvé dans ce document : le découpage par titres exige des titres.",
     "organize_text_required": "Cette opération concerne les fichiers texte (TXT, MD, HTML, XML, JSON, RTF, ODT, DOC, DOCX, CSV, TSV).",
+    "organize_images_required": "Cette opération ne fonctionne qu'avec des fichiers image (JPG, PNG, WEBP, BMP, TIFF).",
+    "image_margin_too_large": "Les marges choisies ne tiennent pas dans ce format de page.",
     "organize_text_merge_requires_two": "Sélectionnez au moins deux fichiers texte pour les fusionner.",
     "text_split_method_invalid": "Cette méthode de découpage ne s'applique pas à ce type de fichier.",
     "conversion_failed": "Le convertisseur de documents a échoué sur ce fichier."
@@ -500,6 +533,7 @@
     "external_image_skipped": "Une image pointant vers une adresse externe a été ignorée.",
     "missing_image": "Une image intégrée était absente et a été ignorée.",
     "split_raw_fallback": "La structure ne permettait pas une coupure propre : le fichier a été coupé à des frontières d'octets brutes.",
-    "office_split_docx_output": "Les parties ODT/DOC/RTF sont livrées en fichiers .docx."
+    "office_split_docx_output": "Les parties ODT/DOC/RTF sont livrées en fichiers .docx.",
+    "images_reencoded": "Certaines images ont été converties en JPEG selon la qualité choisie."
   }
 }
