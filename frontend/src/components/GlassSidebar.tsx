@@ -50,7 +50,7 @@ export function GlassSidebar() {
             end={to === '/'}
             aria-label={t(`nav.${key}`)}
             title={t(`nav.${key}`)}
-            className={({ isActive }) => cx('flex h-11 min-w-11 flex-1 items-center justify-center rounded-full transition', isActive ? 'bg-ink text-ink-contrast' : 'text-fg-2')}
+            className={({ isActive }) => cx('flex h-11 flex-1 items-center justify-center rounded-full transition', isActive ? 'bg-ink text-ink-contrast' : 'text-fg-2')}
           >
             <Icon size={19} aria-hidden />
           </NavLink>

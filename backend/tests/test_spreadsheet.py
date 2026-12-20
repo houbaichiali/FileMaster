@@ -296,7 +296,8 @@ needs_lo = pytest.mark.skipif(not LO, reason="LibreOffice not installed")
 def test_libreoffice_made_files_convert_correctly(client, sheets, tmp_path):
     """Files produced by LibreOffice (independent writer) are read correctly by our readers."""
     for fmt in ("ods", "xls"):
-        src = sheets["ods"] if fmt == "ods" else lo_convert(sheets["xlsx"], "xls", tmp_path / "lo_xls")
+        src = lo_convert(sheets["xlsx"], fmt, tmp_path / f"lo_{fmt}")
+        assert src is not None, f"LibreOffice could not produce the {fmt} oracle file"
         _, job = convert(client, src, "xlsx")
         assert job["state"] == "done", job
         ws = openpyxl.load_workbook(io.BytesIO(fetch(client, job)))["Ventes"]

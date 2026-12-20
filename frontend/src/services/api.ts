@@ -167,8 +167,33 @@ export async function startJob(endpoint: Endpoint, body: Record<string, unknown>
   return data.job_id
 }
 
+export type OrganizeAction =
+  | 'merge' | 'split' | 'extract' | 'zip'
+  | 'table_merge' | 'table_sheets' | 'table_sheet_files' | 'table_split' | 'table_regions'
+  | 'text_merge' | 'text_split'
+  | 'image_merge'
+
+export type ImagePageSize = 'auto' | 'a4' | 'letter'
+export type ImageOrientation = 'auto' | 'portrait' | 'landscape'
+export type ImageMargin = 'none' | 'small' | 'medium' | 'large'
+
+export type TextMergeFormat = 'txt' | 'docx' | 'pdf'
+export type TextSeparator = 'none' | 'blank' | 'page' | 'custom'
+export type TextSplitMethod =
+  | 'lines' | 'chars' | 'words' | 'paragraphs' | 'size' | 'ranges' | 'headings'
+  | 'json_array' | 'jsonl' | 'xml_elements' | 'html_sections'
+  | 'doc_sections' | 'doc_paragraphs' | 'doc_ranges'
+
+export interface TextPlanFile {
+  filename: string
+  format: string
+  supported: boolean
+  notes: string[]
+  elements: Record<string, number>
+}
+
 export const startOrganize = (body: {
-  action: 'merge' | 'split' | 'extract' | 'zip' | 'table_merge' | 'table_sheets' | 'table_sheet_files' | 'table_split' | 'table_regions'
+  action: OrganizeAction
   file_ids: string[]
   pages?: number[]
   pages_per_file?: number
@@ -179,11 +204,27 @@ export const startOrganize = (body: {
   blank_separator?: boolean
   allow_mismatched_headers?: boolean
   region_output?: 'sheets' | 'files'
+  merge_format?: TextMergeFormat
+  text_separator?: TextSeparator
+  custom_text?: string
+  split_method?: TextSplitMethod
+  split_size?: number
+  heading_level?: number
+  allow_raw?: boolean
+  image_page_size?: ImagePageSize
+  image_orientation?: ImageOrientation
+  image_margin?: ImageMargin
+  image_quality?: number
 }) =>
   startJob('organize', body)
 
 export const inspectOrganize = (body: { file_ids: string[]; output_format: SpreadsheetFormat; has_header: boolean }) =>
   request<{ header_mismatch: boolean; tables: { filename: string; sheets: number; columns: string[] }[] }>('/organize/inspect', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  })
+
+export const inspectTextMerge = (body: { file_ids: string[]; output_format: TextMergeFormat }) =>
+  request<{ output_format: TextMergeFormat; files: TextPlanFile[] }>('/organize/inspect-text', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   })
 

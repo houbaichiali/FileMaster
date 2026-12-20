@@ -7,12 +7,13 @@ from fastapi import APIRouter, Request, UploadFile
 from fastapi.responses import FileResponse
 
 from app.api.schemas import (CompressRequest, ConvertRequest, ImageEditRequest, OrganizeRequest,
-                             SpreadsheetInspectRequest, TrimRequest, UploadSessionRequest)
+                             SpreadsheetInspectRequest, TextInspectRequest, TrimRequest, UploadSessionRequest)
 from app.core.config import get_settings
 from app.core.errors import AppError
-from app.core.formats import CONVERSIONS, MIME, PREVIEWABLE, normalize
+from app.core.formats import CONVERSIONS, MIME, PREVIEWABLE, TEXT_FAMILY, normalize
 from app.core.security import sanitize_filename, valid_id
 from app.processors import organize
+from app.processors.textsplit import allowed_methods
 from app.services import operations as ops
 from app.services.files import register
 from app.services.jobs import get_manager
@@ -214,7 +215,23 @@ def organize_files(req: OrganizeRequest):
         raise AppError("organize_multiple_spreadsheets_required", 422)
     if req.action == "table_split" and len(metas) != 1:
         raise AppError("invalid_organize_inputs", 422)
-    if req.action not in table_actions and any(meta["kind"] == "spreadsheet" for meta in metas) and req.action != "zip":
+    if req.action == "image_merge":
+        if any(meta["kind"] != "image" for meta in metas):
+            raise AppError("organize_images_required", 415)
+    elif req.action == "text_merge":
+        if len(metas) < 2:
+            raise AppError("organize_text_merge_requires_two", 422)
+        if any(meta["format"] not in TEXT_FAMILY | {"pdf"} for meta in metas):
+            raise AppError("organize_text_required", 415)
+    elif req.action == "text_split":
+        if len(metas) != 1:
+            raise AppError("invalid_organize_inputs", 422)
+        fmt = metas[0]["format"]
+        if fmt not in TEXT_FAMILY:
+            raise AppError("organize_text_required", 415)
+        if req.split_method not in allowed_methods(fmt):
+            raise AppError("text_split_method_invalid", 422, format=fmt)
+    elif req.action not in table_actions and any(meta["kind"] == "spreadsheet" for meta in metas) and req.action != "zip":
         raise AppError("organize_pdf_required", 415)
     if req.action == "merge" and (len(metas) < 2 or any(m["format"] != "pdf" for m in metas)):
         raise AppError("organize_merge_requires_two", 422)
@@ -226,7 +243,10 @@ def organize_files(req: OrganizeRequest):
         raise AppError("invalid_organize_inputs", 422)
     job = get_manager().submit("organize", lambda j: organize.run(
         j, metas, req.action, req.pages, req.pages_per_file, req.output_format, req.has_header, req.row_ranges,
-        req.merge_axis, req.blank_separator, req.allow_mismatched_headers, req.region_output),
+        req.merge_axis, req.blank_separator, req.allow_mismatched_headers, req.region_output,
+        req.merge_format, req.text_separator, req.custom_text, req.split_method, req.split_size,
+        req.heading_level, req.allow_raw, req.image_page_size, req.image_orientation,
+        req.image_margin, req.image_quality),
                                 metas[0]["id"] if len(metas) == 1 else None, tuple(ids))
     return {"job_id": job.id}
 
@@ -241,6 +261,18 @@ def inspect_spreadsheets(req: SpreadsheetInspectRequest):
         raise AppError("organize_spreadsheet_required", 415)
     from app.processors.spreadsheet.organize import inspect_merge
     return inspect_merge(metas, req.output_format, req.has_header)
+
+
+@router.post("/organize/inspect-text")
+def inspect_text(req: TextInspectRequest):
+    ids = [valid_id(value) for value in req.file_ids]
+    if len(ids) != len(set(ids)):
+        raise AppError("duplicate_file", 422)
+    metas = [storage.read_meta(value) for value in ids]
+    if any(meta["format"] not in TEXT_FAMILY | {"pdf"} for meta in metas):
+        raise AppError("organize_text_required", 415)
+    from app.processors.textdoc import inspect_text_merge
+    return inspect_text_merge(metas, req.output_format)
 
 
 @router.get("/jobs/{job_id}")

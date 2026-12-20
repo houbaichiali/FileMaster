@@ -11,9 +11,12 @@ frontend/playwright-report/
 frontend/test-results/
 frontend/.playwright-browsers/
 frontend/.test-e2e-report.txt
+frontend/.test-e2e-*.txt
+frontend/.test-reports/
 backend/.tools/
 backend/.test-tmp/
 backend/.test-reports/
+backend/*-report.txt
 backend/.tmp-pytest/
 backend/.e2e-data/
 backend/.dev-data/

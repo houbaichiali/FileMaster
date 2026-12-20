@@ -104,7 +104,7 @@
   "organize": {
     "title": "Organize files",
     "pickFiles": "Choose files to organize",
-    "pickHint": "Add up to 50 files: PDFs, spreadsheets, or any files you want to bundle into a ZIP.",
+    "pickHint": "Add up to 50 files: PDFs, text documents, spreadsheets, or any files you want to bundle into a ZIP.",
     "files": "Selected files ({{count}})",
     "addFiles": "Add files",
     "removeFile": "Remove {{name}}",
@@ -125,7 +125,10 @@
       "table_sheets": "Each workbook sheet stays separate in XLSX, ODS or XLS. CSV and TSV cannot contain sheets, so File Master returns a ZIP with one table file per sheet.",
       "table_split": "Enter inclusive data-row ranges, such as 1-100, 101-200. Row numbers start after the header when enabled. Each range becomes its own file inside a ZIP.",
       "table_sheet_files": "Each worksheet is exported as its own workbook file and all outputs are bundled in one ZIP archive.",
-      "table_regions": "Finds tables separated by at least one blank row or column. Choose to place each detected table on its own sheet or in its own file."
+      "table_regions": "Finds tables separated by at least one blank row or column. Choose to place each detected table on its own sheet or in its own file.",
+      "text_merge": "TXT, Markdown, HTML, XML, JSON, RTF, ODT, DOC, DOCX, CSV and TSV can be mixed, plus PDFs. One real merged file is produced (never a ZIP). FileMaster tells you before processing if something cannot be kept.",
+      "text_split": "Plain text splits by lines, characters, words, paragraphs, size or ranges; JSON and XML stay valid; DOCX/ODT/DOC/RTF split at headings or paragraphs. Multiple results come as a ZIP.",
+      "image_merge": "Each image becomes one page, in the order shown above. JPEG images are embedded untouched; other formats follow the chosen quality."
     },
     "tableMerge": "Append rows into one table",
     "tableSheets": "Keep tables on separate sheets",
@@ -147,7 +150,102 @@
     "headersDifferPrompt": "Do you want to continue? Choose above whether tables go below or to the right. Vertical placement aligns values by column name.",
     "noColumnNames": "No column names detected",
     "cancelMerge": "Cancel",
-    "continueMerge": "Continue with these options"
+    "continueMerge": "Continue with these options",
+    "textMerge": "Merge text files into one",
+    "textSplit": "Split a text file",
+    "imageMerge": "Merge images into one PDF",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "text": {
+      "outputFormat": "Merged file format",
+      "docx": "Word document (.docx)",
+      "pdf": "PDF (.pdf)",
+      "txt": "Plain text (.txt)",
+      "separator": "Between two files",
+      "separators": {
+        "none": "Nothing",
+        "blank": "A blank line",
+        "page": "A page break",
+        "custom": "Custom text"
+      },
+      "customText": "Custom separator text",
+      "method": "Split method",
+      "chooseMethod": "Choose a method",
+      "methods": {
+        "lines": "Every N lines",
+        "chars": "Every N characters",
+        "words": "Every N words",
+        "paragraphs": "Every N paragraphs",
+        "size": "Maximum file size",
+        "ranges": "Custom line ranges",
+        "headings": "Markdown headings",
+        "json_array": "JSON array chunks",
+        "jsonl": "JSON Lines records",
+        "xml_elements": "XML elements",
+        "html_sections": "HTML sections (h1/h2…)",
+        "doc_sections": "Document headings",
+        "doc_paragraphs": "Every N paragraphs",
+        "doc_ranges": "Paragraph ranges"
+      },
+      "sizeLabels": {
+        "lines": "Lines per file",
+        "chars": "Characters per file",
+        "words": "Words per file",
+        "paragraphs": "Paragraphs per file",
+        "size": "Maximum size in bytes",
+        "json_array": "Elements per file",
+        "jsonl": "Records per file",
+        "doc_paragraphs": "Paragraphs per file"
+      },
+      "ranges": "Ranges (comma separated)",
+      "headingLevel": "Cut at headings up to level",
+      "allowRaw": "Allow a raw byte split with a warning when the structure does not allow a clean split",
+      "planTitle": "Before merging, here is what changes",
+      "planPrompt": "Some elements cannot survive the chosen output. Continue anyway?",
+      "planClean": "Everything can be preserved.",
+      "notSupported": "This file cannot be merged (missing converter or unreadable).",
+      "cancelMerge": "Cancel",
+      "continueMerge": "Continue and merge"
+    },
+    "textNotes": {
+      "images_dropped": "Images are dropped in a plain-text output",
+      "pdf_text_only": "The PDF contributes its text only (images are not rendered)",
+      "pdf_no_text": "This PDF contains no readable text (scan) and adds nothing",
+      "basic_conversion": "LibreOffice is not installed: this file is read with the built-in basic reader (formatting simplified)",
+      "rendered_without_images": "Images cannot be drawn by the built-in PDF renderer",
+      "external_image_skipped": "An image points to an external address and is skipped",
+      "missing_image": "An embedded image is missing from this file",
+      "doc_requires_converter": "Legacy Word (.doc) needs LibreOffice on the server"
+    },
+    "images": {
+      "pageSize": "Page format",
+      "sizes": {
+        "auto": "Fit to each image",
+        "a4": "A4",
+        "letter": "Letter (US)"
+      },
+      "orientation": "Orientation",
+      "orientationAutoHint": "With the fit-to-image format, every page automatically takes the orientation of its image.",
+      "orientations": {
+        "auto": "Automatic",
+        "portrait": "Portrait",
+        "landscape": "Landscape"
+      },
+      "margin": "Margins",
+      "margins": {
+        "none": "None",
+        "small": "Narrow",
+        "medium": "Normal",
+        "large": "Wide"
+      },
+      "quality": "Image quality",
+      "qualities": {
+        "lossless": "Lossless (100)",
+        "high": "High (92)",
+        "medium": "Medium (80)",
+        "lighter": "Lighter (60)"
+      }
+    }
   },
   "compress": {
     "title": "Compress a file",
@@ -188,7 +286,10 @@
     "pdfNote": "PDF results depend on the content: mostly-text files shrink little, image-heavy files shrink a lot.",
     "notSupported": "This format cannot be compressed. Convert it to another format first.",
     "losslessNote": "WAV and FLAC are lossless: levels reduce the sample rate. Choose MP3, AAC, OGG or M4A for much smaller files.",
-    "fromConversion": "“{{name}}” was just converted and loaded here. Nothing needs to be uploaded again: choose your settings, then start the compression."
+    "fromConversion": "“{{name}}” was just converted and loaded here. Nothing needs to be uploaded again: choose your settings, then start the compression.",
+    "zipMode": "Text files are compressed by packing them into a ZIP archive.",
+    "zipModeDetail": "This works on files of any size: the file is streamed in small chunks, nothing is loaded fully into memory, and your original file is kept.",
+    "zipRun": "Compress into a ZIP"
   },
   "result": {
     "title": "Your file is ready",
@@ -226,7 +327,8 @@
     "level": "Level",
     "modeValues": {
       "precise": "Precise (re-encoded)",
-      "copy": "Fast (no re-encoding)"
+      "copy": "Fast (no re-encoding)",
+      "zip_stream": "ZIP (streamed)"
     },
     "sheets": "Sheets",
     "rows": "Rows",
@@ -394,7 +496,20 @@
     "organize_headers_mismatch": "The input tables have different column headers. Choose separate sheets or make the headers match.",
     "no_tables_detected": "No tables separated by a blank row or column were detected.",
     "table_row_width_mismatch": "Table {{filename}} contains rows wider than its header. Check its structure before combining it.",
-    "invalid_row_ranges": "Enter ordered, non-overlapping row ranges that exist in the table."
+    "invalid_row_ranges": "Enter ordered, non-overlapping row ranges that exist in the table.",
+    "doc_requires_converter": "Legacy Word (.doc) files require LibreOffice on the server. Convert the file to .docx first.",
+    "json_invalid": "This JSON file is not valid.",
+    "xml_invalid": "This XML file is not well-formed.",
+    "json_split_structure": "This JSON is not an array: it cannot be split into valid files. Enable the raw split option to cut it anyway.",
+    "xml_split_structure": "This XML has no repeatable elements to split: enable the raw split option to cut it anyway.",
+    "html_no_sections": "No heading (h1–h6) found: HTML sections cannot be detected.",
+    "doc_no_sections": "No heading found in this document: heading splitting needs headings.",
+    "organize_text_required": "This operation works on text files (TXT, MD, HTML, XML, JSON, RTF, ODT, DOC, DOCX, CSV, TSV).",
+    "organize_images_required": "This operation works on image files only (JPG, PNG, WEBP, BMP, TIFF).",
+    "image_margin_too_large": "The chosen margins do not fit on this page format.",
+    "organize_text_merge_requires_two": "Select at least two text files to merge them.",
+    "text_split_method_invalid": "This split method does not apply to this file type.",
+    "conversion_failed": "The document converter failed on this file."
   },
   "warnings": {
     "csv_legacy_encoding": "The file was not UTF-8, so it was read as Windows-1252/Latin-1. Check accented characters.",
@@ -408,6 +523,17 @@
     "ocr_unavailable": "OCR is not installed on the server: scanned pages were inserted as images.",
     "ocr_no_text": "No text could be recognised on some scanned pages: they were inserted as images.",
     "image_skipped": "Some images could not be embedded and were skipped.",
-    "organization_formatting_dropped": "Source cell formatting was omitted while tables were reorganized."
+    "organization_formatting_dropped": "Source cell formatting was omitted while tables were reorganized.",
+    "rows_outside_ranges": "Some data rows are not part of any requested range and were not included in the generated files.",
+    "images_dropped": "Images were dropped in the plain-text output.",
+    "pdf_text_only": "The PDF contributed its text only; its images are not part of the output.",
+    "pdf_no_text": "A PDF contained no readable text (scan) and added nothing to the output.",
+    "basic_conversion": "LibreOffice was not available: the file was read with the basic built-in reader and formatting is simplified.",
+    "rendered_without_images": "The built-in PDF renderer cannot draw images: they were omitted.",
+    "external_image_skipped": "An image pointing to an external address was skipped.",
+    "missing_image": "An embedded image was missing and skipped.",
+    "split_raw_fallback": "The structure did not allow a clean split: the file was cut at raw byte boundaries.",
+    "office_split_docx_output": "ODT/DOC/RTF parts are delivered as .docx files.",
+    "images_reencoded": "Some images were converted to JPEG according to the chosen quality."
   }
 }

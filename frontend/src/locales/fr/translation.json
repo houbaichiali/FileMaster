@@ -104,7 +104,7 @@
   "organize": {
     "title": "Organiser les fichiers",
     "pickFiles": "Choisissez des fichiers à organiser",
-    "pickHint": "Ajoutez jusqu’à 50 fichiers : des PDF, des tableurs ou tout type de fichier à regrouper dans un ZIP.",
+    "pickHint": "Ajoutez jusqu'à 50 fichiers : PDF, documents texte, tableurs, ou n'importe quels fichiers à regrouper dans un ZIP.",
     "files": "Fichiers sélectionnés ({{count}})",
     "addFiles": "Ajouter des fichiers",
     "removeFile": "Supprimer {{name}}",
@@ -125,7 +125,10 @@
       "table_sheets": "Chaque feuille des classeurs reste séparée en XLSX, ODS ou XLS. CSV et TSV ne prennent pas en charge les feuilles : File Master fournit alors un ZIP contenant un tableau par fichier.",
       "table_split": "Saisissez des plages inclusives, par exemple 1-100, 101-200. La numérotation commence après l’en-tête si cette option est activée. Chaque plage devient un fichier dans un ZIP.",
       "table_sheet_files": "Chaque feuille est exportée dans son propre classeur, puis tous les fichiers sont réunis dans une archive ZIP.",
-      "table_regions": "Recherche les tableaux séparés par au moins une ligne ou colonne vide. Choisissez de placer chaque tableau détecté sur une feuille ou dans un fichier séparé."
+      "table_regions": "Recherche les tableaux séparés par au moins une ligne ou colonne vide. Choisissez de placer chaque tableau détecté sur une feuille ou dans un fichier séparé.",
+      "text_merge": "TXT, Markdown, HTML, XML, JSON, RTF, ODT, DOC, DOCX, CSV et TSV peuvent être mélangés, ainsi que les PDF. Un seul vrai fichier fusionné est produit (jamais un ZIP). FileMaster indique avant le traitement ce qui ne peut pas être conservé.",
+      "text_split": "Le texte simple se découpe par lignes, caractères, mots, paragraphes, taille ou plages ; JSON et XML restent valides ; DOCX/ODT/DOC/RTF se coupent aux titres ou aux paragraphes. Les résultats multiples arrivent dans un ZIP.",
+      "image_merge": "Chaque image devient une page, dans l'ordre affiché ci-dessus. Les JPEG sont intégrés tels quels ; les autres formats suivent la qualité choisie."
     },
     "tableMerge": "Ajouter les lignes dans un seul tableau",
     "tableSheets": "Garder les tableaux sur des feuilles séparées",
@@ -147,7 +150,102 @@
     "headersDifferPrompt": "Voulez-vous continuer ? Choisissez ci-dessus si les tableaux doivent être placés en dessous ou à droite. Les colonnes seront alignées sur leur nom pour l’ajout vertical.",
     "noColumnNames": "Aucun nom de colonne détecté",
     "cancelMerge": "Annuler",
-    "continueMerge": "Continuer avec ces options"
+    "continueMerge": "Continuer avec ces options",
+    "textMerge": "Fusionner des fichiers texte en un seul",
+    "textSplit": "Découper un fichier texte",
+    "imageMerge": "Fusionner des images en un PDF",
+    "moveUp": "Monter {name}",
+    "moveDown": "Descendre {name}",
+    "text": {
+      "outputFormat": "Format du fichier fusionné",
+      "docx": "Document Word (.docx)",
+      "pdf": "PDF (.pdf)",
+      "txt": "Texte brut (.txt)",
+      "separator": "Entre deux fichiers",
+      "separators": {
+        "none": "Rien",
+        "blank": "Une ligne vide",
+        "page": "Un saut de page",
+        "custom": "Un texte personnalisé"
+      },
+      "customText": "Texte séparateur personnalisé",
+      "method": "Méthode de découpage",
+      "chooseMethod": "Choisir une méthode",
+      "methods": {
+        "lines": "Toutes les N lignes",
+        "chars": "Tous les N caractères",
+        "words": "Tous les N mots",
+        "paragraphs": "Tous les N paragraphes",
+        "size": "Taille maximale des fichiers",
+        "ranges": "Plages de lignes personnalisées",
+        "headings": "Titres Markdown",
+        "json_array": "Fragments de tableau JSON",
+        "jsonl": "Enregistrements JSON Lines",
+        "xml_elements": "Éléments XML",
+        "html_sections": "Sections HTML (h1/h2…)",
+        "doc_sections": "Titres du document",
+        "doc_paragraphs": "Tous les N paragraphes",
+        "doc_ranges": "Plages de paragraphes"
+      },
+      "sizeLabels": {
+        "lines": "Lignes par fichier",
+        "chars": "Caractères par fichier",
+        "words": "Mots par fichier",
+        "paragraphs": "Paragraphes par fichier",
+        "size": "Taille maximale en octets",
+        "json_array": "Éléments par fichier",
+        "jsonl": "Enregistrements par fichier",
+        "doc_paragraphs": "Paragraphes par fichier"
+      },
+      "ranges": "Plages (séparées par des virgules)",
+      "headingLevel": "Couper aux titres jusqu'au niveau",
+      "allowRaw": "Autoriser une coupure brute par octets avec avertissement quand la structure ne permet pas une coupure propre",
+      "planTitle": "Avant la fusion, voici ce qui change",
+      "planPrompt": "Certains éléments ne peuvent pas survivre au format choisi. Continuer quand même ?",
+      "planClean": "Tout peut être conservé.",
+      "notSupported": "Ce fichier ne peut pas être fusionné (convertisseur absent ou fichier illisible).",
+      "cancelMerge": "Annuler",
+      "continueMerge": "Continuer et fusionner"
+    },
+    "textNotes": {
+      "images_dropped": "Les images sont abandonnées dans une sortie texte brut",
+      "pdf_text_only": "Le PDF n'apporte que son texte (les images ne sont pas rendues)",
+      "pdf_no_text": "Ce PDF ne contient aucun texte lisible (scan) et n'ajoute rien",
+      "basic_conversion": "LibreOffice n'est pas installé : ce fichier est lu avec le lecteur de base intégré (mise en forme simplifiée)",
+      "rendered_without_images": "Le moteur PDF intégré ne peut pas dessiner les images",
+      "external_image_skipped": "Une image pointe vers une adresse externe et est ignorée",
+      "missing_image": "Une image intégrée est absente de ce fichier",
+      "doc_requires_converter": "Les anciens fichiers Word (.doc) nécessitent LibreOffice sur le serveur"
+    },
+    "images": {
+      "pageSize": "Format des pages",
+      "sizes": {
+        "auto": "Ajustée à chaque image",
+        "a4": "A4",
+        "letter": "Letter (US)"
+      },
+      "orientation": "Orientation",
+      "orientationAutoHint": "Avec le format ajusté à chaque image, la page prend automatiquement l'orientation de l'image.",
+      "orientations": {
+        "auto": "Automatique",
+        "portrait": "Portrait",
+        "landscape": "Paysage"
+      },
+      "margin": "Marges",
+      "margins": {
+        "none": "Aucune",
+        "small": "Étroites",
+        "medium": "Normales",
+        "large": "Larges"
+      },
+      "quality": "Qualité des images",
+      "qualities": {
+        "lossless": "Sans perte (100)",
+        "high": "Élevée (92)",
+        "medium": "Moyenne (80)",
+        "lighter": "Plus légère (60)"
+      }
+    }
   },
   "compress": {
     "title": "Compresser un fichier",
@@ -188,7 +286,10 @@
     "pdfNote": "Le résultat dépend du contenu du PDF : un fichier surtout textuel s'allège peu, un fichier riche en images s'allège beaucoup.",
     "notSupported": "Ce format ne peut pas être compressé. Convertissez-le d'abord dans un autre format.",
     "losslessNote": "WAV et FLAC sont sans perte : les niveaux réduisent la fréquence d'échantillonnage. Choisissez MP3, AAC, OGG ou M4A pour des fichiers bien plus légers.",
-    "fromConversion": "« {{name}} » vient d’être converti et chargé ici. Aucun nouvel envoi n’est nécessaire : choisissez vos réglages, puis lancez la compression."
+    "fromConversion": "« {{name}} » vient d’être converti et chargé ici. Aucun nouvel envoi n’est nécessaire : choisissez vos réglages, puis lancez la compression.",
+    "zipMode": "Les fichiers texte sont compressés en les empaquetant dans une archive ZIP.",
+    "zipModeDetail": "Cela fonctionne pour les fichiers de toute taille : le fichier est lu par petits morceaux, rien n'est chargé entièrement en mémoire, et votre fichier d'origine est conservé.",
+    "zipRun": "Compresser en ZIP"
   },
   "result": {
     "title": "Votre fichier est prêt",
@@ -226,7 +327,8 @@
     "level": "Niveau",
     "modeValues": {
       "precise": "Précis (réencodé)",
-      "copy": "Rapide (sans réencodage)"
+      "copy": "Rapide (sans réencodage)",
+      "zip_stream": "ZIP (flux)"
     },
     "sheets": "Feuilles",
     "rows": "Lignes",
@@ -394,7 +496,20 @@
     "organize_headers_mismatch": "Les en-têtes des tableaux diffèrent. Choisissez des feuilles séparées ou harmonisez les en-têtes.",
     "no_tables_detected": "Aucun tableau séparé par une ligne ou colonne vide n’a été détecté.",
     "table_row_width_mismatch": "Le tableau {{filename}} contient des lignes plus larges que son en-tête. Vérifiez sa structure avant de l’assembler.",
-    "invalid_row_ranges": "Saisissez des plages de lignes ordonnées, sans chevauchement et présentes dans le tableau."
+    "invalid_row_ranges": "Saisissez des plages de lignes ordonnées, sans chevauchement et présentes dans le tableau.",
+    "doc_requires_converter": "Les fichiers Word (.doc) demandent LibreOffice sur le serveur. Convertissez d'abord le fichier en .docx.",
+    "json_invalid": "Ce fichier JSON n'est pas valide.",
+    "xml_invalid": "Ce fichier XML est mal formé.",
+    "json_split_structure": "Ce JSON n'est pas un tableau : il ne peut pas être découpé en fichiers valides. Activez l'option de coupure brute pour le couper quand même.",
+    "xml_split_structure": "Ce XML n'a pas d'éléments répétables à découper : activez l'option de coupure brute pour le couper quand même.",
+    "html_no_sections": "Aucun titre (h1–h6) trouvé : les sections HTML ne peuvent pas être détectées.",
+    "doc_no_sections": "Aucun titre trouvé dans ce document : le découpage par titres exige des titres.",
+    "organize_text_required": "Cette opération concerne les fichiers texte (TXT, MD, HTML, XML, JSON, RTF, ODT, DOC, DOCX, CSV, TSV).",
+    "organize_images_required": "Cette opération ne fonctionne qu'avec des fichiers image (JPG, PNG, WEBP, BMP, TIFF).",
+    "image_margin_too_large": "Les marges choisies ne tiennent pas dans ce format de page.",
+    "organize_text_merge_requires_two": "Sélectionnez au moins deux fichiers texte pour les fusionner.",
+    "text_split_method_invalid": "Cette méthode de découpage ne s'applique pas à ce type de fichier.",
+    "conversion_failed": "Le convertisseur de documents a échoué sur ce fichier."
   },
   "warnings": {
     "csv_legacy_encoding": "Le fichier n’était pas en UTF-8 : il a été lu en Windows-1252/Latin-1. Vérifiez les caractères accentués.",
@@ -408,6 +523,17 @@
     "ocr_unavailable": "L’OCR n’est pas installé sur le serveur : les pages numérisées ont été insérées comme images.",
     "ocr_no_text": "Aucun texte n’a pu être reconnu sur certaines pages numérisées : elles ont été insérées comme images.",
     "image_skipped": "Certaines images n’ont pas pu être intégrées et ont été ignorées.",
-    "organization_formatting_dropped": "La mise en forme des cellules source n’a pas été conservée pendant l’organisation."
+    "organization_formatting_dropped": "La mise en forme des cellules source n’a pas été conservée pendant l’organisation.",
+    "rows_outside_ranges": "Certaines lignes de données ne font partie d'aucune plage demandée et n'ont pas été incluses dans les fichiers générés.",
+    "images_dropped": "Les images ont été abandonnées dans la sortie texte brut.",
+    "pdf_text_only": "Le PDF n'a apporté que son texte ; ses images ne font pas partie du résultat.",
+    "pdf_no_text": "Un PDF ne contenait aucun texte lisible (scan) et n'a rien ajouté au résultat.",
+    "basic_conversion": "LibreOffice n'était pas disponible : le fichier a été lu avec le lecteur de base intégré et la mise en forme est simplifiée.",
+    "rendered_without_images": "Le moteur PDF intégré ne peut pas dessiner les images : elles ont été omises.",
+    "external_image_skipped": "Une image pointant vers une adresse externe a été ignorée.",
+    "missing_image": "Une image intégrée était absente et a été ignorée.",
+    "split_raw_fallback": "La structure ne permettait pas une coupure propre : le fichier a été coupé à des frontières d'octets brutes.",
+    "office_split_docx_output": "Les parties ODT/DOC/RTF sont livrées en fichiers .docx.",
+    "images_reencoded": "Certaines images ont été converties en JPEG selon la qualité choisie."
   }
 }

@@ -18,6 +18,23 @@ test('language switch applies RTL for Arabic and persists after reload', async (
   }
 })
 
+test('mobile dock shows every navigation icon without horizontal clipping', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'The floating dock is rendered on mobile only.')
+  await page.goto('/')
+  const dock = page.locator('nav.fixed')
+  await expect(dock).toBeVisible()
+  const links = dock.getByRole('link')
+  await expect(links).toHaveCount(9)
+  await expect.poll(async () => dock.evaluate((el) => el.scrollWidth - el.clientWidth), { timeout: 5000 }).toBeLessThanOrEqual(0)
+  const viewportWidth = page.viewportSize()!.width
+  for (const link of await links.all()) {
+    const box = await link.boundingBox()
+    expect(box).not.toBeNull()
+    expect(box!.x).toBeGreaterThanOrEqual(-1)
+    expect(box!.x + box!.width).toBeLessThanOrEqual(viewportWidth + 1)
+  }
+})
+
 test('theme switch persists and has no flash on reload', async ({ page }) => {
   await page.goto('/')
   await page.getByTestId('theme-switcher').click()
@@ -187,4 +204,108 @@ test('Organizer detects multiple CSV tables and separates them into workbook she
   await expect(page.getByTestId('result-card')).toBeVisible()
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-link').click()])
   expect(download.suggestedFilename()).toBe('organized-regions.xlsx')
+})
+
+test('Organizer merges TXT and Markdown into one plain-text file', async ({ page }) => {
+  await page.goto('/organize')
+  await page.getByTestId('organize-file-input').setInputFiles({ name: 'intro.txt', mimeType: 'text/plain', buffer: Buffer.from('Première partie du document.\n', 'utf-8') })
+  await expect(page.getByTestId('organize-files')).toContainText('intro.txt')
+  await page.getByTestId('organize-file-input').setInputFiles({ name: 'suite.md', mimeType: 'text/markdown', buffer: Buffer.from('# Deuxième partie\n\nContenu markdown.\n', 'utf-8') })
+  await expect(page.getByTestId('organize-files')).toContainText('suite.md')
+  await expect(page.locator('#organize-action')).toHaveValue('text_merge')
+  await page.locator('#text-merge-format').selectOption('txt')
+  await page.getByRole('button', { name: 'Organiser' }).click()
+  await expect(page.getByTestId('result-card')).toBeVisible()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-link').click()])
+  expect(download.suggestedFilename()).toBe('merged.txt')
+  const path = await download.path()
+  expect(path).not.toBeNull()
+  const data = await import('node:fs/promises').then(({ readFile }) => readFile(path!, 'utf-8'))
+  expect(data).toContain('Première partie du document.')
+  expect(data).toContain('# Deuxième partie')
+  expect(data).toContain('Contenu markdown.')
+})
+
+test('Organizer splits a text file by lines into a ZIP of parts', async ({ page }) => {
+  await page.goto('/organize')
+  const lines = Array.from({ length: 30 }, (_, i) => `ligne ${i + 1}`).join('\n') + '\n'
+  await page.getByTestId('organize-file-input').setInputFiles({ name: 'journal.txt', mimeType: 'text/plain', buffer: Buffer.from(lines, 'utf-8') })
+  await expect(page.getByTestId('organize-files')).toContainText('journal.txt')
+  await page.locator('#organize-action').selectOption('text_split')
+  await page.locator('#text-split-method').selectOption('lines')
+  await page.getByLabel('Lignes par fichier').fill('10')
+  await page.getByRole('button', { name: 'Organiser' }).click()
+  await expect(page.getByTestId('result-card')).toBeVisible()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-link').click()])
+  expect(download.suggestedFilename()).toBe('journal-split.zip')
+  const path = await download.path()
+  expect(path).not.toBeNull()
+  const data = await import('node:fs/promises').then(({ readFile }) => readFile(path!))
+  expect(data.subarray(0, 4).toString('hex')).toBe('504b0304')
+})
+
+test('Organizer splits a JSON array into valid JSON files', async ({ page }) => {
+  await page.goto('/organize')
+  const items = JSON.stringify(Array.from({ length: 6 }, (_, i) => ({ id: i, name: `item${i}` })))
+  await page.getByTestId('organize-file-input').setInputFiles({ name: 'items.json', mimeType: 'application/json', buffer: Buffer.from(items, 'utf-8') })
+  await expect(page.getByTestId('organize-files')).toContainText('items.json')
+  await page.locator('#organize-action').selectOption('text_split')
+  await page.locator('#text-split-method').selectOption('json_array')
+  await page.getByLabel('Éléments par fichier').fill('2')
+  await page.getByRole('button', { name: 'Organiser' }).click()
+  await expect(page.getByTestId('result-card')).toBeVisible()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-link').click()])
+  expect(download.suggestedFilename()).toBe('items-split.zip')
+  const path = await download.path()
+  expect(path).not.toBeNull()
+  const data = await import('node:fs/promises').then(({ readFile }) => readFile(path!))
+  expect(data.subarray(0, 4).toString('hex')).toBe('504b0304')
+})
+
+test('Organizer merges images into one real PDF with the chosen page options', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile' && testInfo.project.name !== 'chromium', 'Covered once per browser engine.')
+  await page.goto('/organize')
+  // a real JPEG is produced by the browser itself (canvas export)
+  const jpegBase64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 120
+    canvas.height = 80
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#d14836'
+    ctx.fillRect(0, 0, 120, 80)
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(10, 10, 100, 60)
+    return canvas.toDataURL('image/jpeg').split(',')[1]
+  })
+  await page.getByTestId('organize-file-input').setInputFiles({ name: 'first.png', mimeType: 'image/png', buffer: PNG })
+  await expect(page.getByTestId('organize-files')).toContainText('first.png')
+  await page.getByTestId('organize-file-input').setInputFiles({ name: 'second.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpegBase64, 'base64') })
+  await expect(page.getByTestId('organize-files')).toContainText('second.jpg')
+  await expect(page.locator('#organize-action')).toHaveValue('image_merge')
+  await page.locator('#image-page-size').selectOption('a4')
+  await page.locator('#image-orientation').selectOption('portrait')
+  await page.locator('#image-margin').selectOption('small')
+  await page.getByRole('button', { name: 'Organiser' }).click()
+  await expect(page.getByTestId('result-card')).toBeVisible({ timeout: 60_000 })
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-link').click()])
+  expect(download.suggestedFilename()).toBe('images-merged.pdf')
+  const path = await download.path()
+  expect(path).not.toBeNull()
+  const data = await import('node:fs/promises').then(({ readFile }) => readFile(path!))
+  expect(data.subarray(0, 5).toString('latin1')).toBe('%PDF-')
+})
+
+test('Organizer image merge keeps the default options on mobile', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'The mobile-specific merge pass.')
+  await page.goto('/organize')
+  await page.getByTestId('organize-file-input').setInputFiles({ name: 'one.png', mimeType: 'image/png', buffer: PNG })
+  await expect(page.getByTestId('organize-files')).toContainText('one.png')
+  await page.getByTestId('organize-file-input').setInputFiles({ name: 'two.png', mimeType: 'image/png', buffer: PNG })
+  await expect(page.getByTestId('organize-files')).toContainText('two.png')
+  await expect(page.locator('#organize-action')).toHaveValue('image_merge')
+  await expect(page.locator('#image-orientation')).toBeDisabled() // auto page size follows each image
+  await page.getByRole('button', { name: 'Organiser' }).click()
+  await expect(page.getByTestId('result-card')).toBeVisible({ timeout: 60_000 })
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-link').click()])
+  expect(download.suggestedFilename()).toBe('images-merged.pdf')
 })

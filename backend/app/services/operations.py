@@ -5,7 +5,7 @@ from pathlib import Path
 from app.core.errors import AppError
 from app.core.formats import AUDIO, CONVERSIONS, IMAGE, MIME, PREVIEWABLE, VIDEO, can_compress, kind_of
 from app.core.security import safe_stem
-from app.processors import audio, document, image, video
+from app.processors import audio, document, image, video, zipstream
 from app.processors.spreadsheet import convert as spreadsheet
 from app.services.jobs import Job
 from app.utils import storage
@@ -19,7 +19,7 @@ def _result(meta: dict, out: Path, ext: str, suffix: str, details: dict) -> dict
     size, orig = out.stat().st_size, meta["size"]
     warnings = details.pop("warnings", [])
     return {
-        "kind": kind_of(ext) or "document",
+        "kind": kind_of(ext) or ("archive" if ext == "zip" else "document"),
         "compressible": can_compress(ext),
         "warnings": warnings,
         "filename": f"{safe_stem(meta['original_name'])}{suffix}.{ext}",
@@ -62,6 +62,12 @@ def compress(job: Job, meta: dict, opts: dict) -> tuple[Path, dict]:
     target_bytes = int(opts["target_size_mb"] * 1024 * 1024) if opts.get("target_size_mb") else None
     out_fmt = opts.get("output_format") or fmt
     allowed = {"image": IMAGE, "audio": AUDIO, "video": VIDEO, "document": ["pdf"]}.get(kind, [])
+    if out_fmt == "zip" and kind == "document" and fmt != "pdf":
+        # ZIP-pack compression for text-bearing formats: streams the source, so very
+        # large files never sit in RAM and the original file is preserved untouched.
+        out = _out(job, "zip")
+        details = zipstream.compress(src, out, job.set_progress, arcname=meta["original_name"])
+        return out, _result(meta, out, "zip", "", details)
     if out_fmt not in allowed or (kind == "document" and fmt != "pdf"):
         raise AppError("compress_not_supported", 422, format=fmt)
     out = _out(job, out_fmt)

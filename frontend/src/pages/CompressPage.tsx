@@ -42,14 +42,20 @@ export default function CompressPage() {
   const header = <ToolHeader icon={<FileDown size={24} aria-hidden />} title={t('compress.title')} description={t('tools.compress')} />
   if (!file) return <>{header}{restoring ? <RestoringNotice /> : <FileUploadZone onUploaded={(f) => setFile(f)} />}</>
 
-  const supported = file.kind !== 'spreadsheet' && (file.kind !== 'document' || file.format === 'pdf')
-  const unsupported = !supported || file.format === 'bmp' && !outFormat
+  const supported = file.kind !== 'spreadsheet'
+  const isTextDocument = file.kind === 'document' && file.format !== 'pdf'
+  const unsupported = !supported || (!isTextDocument && file.format === 'bmp' && !outFormat)
   const outF = outFormat || file.format
   const formatChoices = file.kind === 'image' ? FORMATS.image.filter((f) => f !== 'bmp') : file.kind === 'audio' ? FORMATS.audio : file.kind === 'video' ? FORMATS.video : []
   const lossless = file.kind === 'audio' && !LOSSY.includes(outF)
 
   const submit = () => {
     const body: Record<string, unknown> = { file_id: file.id, level }
+    if (isTextDocument) {
+      // text formats compress through the streaming ZIP path: constant memory, any size
+      void run('compress', { ...body, output_format: 'zip' })
+      return
+    }
     if (useTarget && num(targetMb)) body.target_size_mb = num(targetMb)
     if (outFormat && outFormat !== file.format) body.output_format = outFormat
     if (file.kind === 'image') { if (num(quality)) body.quality = Math.min(100, num(quality)!); if (num(maxW)) body.max_width = num(maxW); if (num(maxH)) body.max_height = num(maxH) }
@@ -72,7 +78,14 @@ export default function CompressPage() {
         {(state.phase === 'idle' || state.phase === 'error') && (
           <GlassCard className="flex flex-col gap-6">
             {!supported && <p role="alert" className="rounded-2xl border border-ink px-4 py-3 text-sm">{t('compress.notSupported')}</p>}
-            {supported && (
+            {supported && isTextDocument && (
+              <>
+                <p className="rounded-2xl border border-line px-4 py-3 text-sm" data-testid="zip-mode-note">{t('compress.zipMode')}</p>
+                <p className="hint">{t('compress.zipModeDetail')}</p>
+                <GlassButton variant="primary" size="lg" className="self-start" onClick={submit} data-testid="zip-compress-button">{t('compress.zipRun')}</GlassButton>
+              </>
+            )}
+            {supported && !isTextDocument && (
               <>
                 <div>
                   <span className="label">{t('compress.level')}</span>

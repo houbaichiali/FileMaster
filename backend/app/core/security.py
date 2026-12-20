@@ -62,10 +62,12 @@ def _looks_textual(head: bytes) -> bool:
 def _sniff(path: Path, ext: str) -> str | None:
     with open(path, "rb") as fh:
         head = fh.read(4096)
+    if ext in ("csv", "tsv", "txt", "md", "html", "xml", "json") and head.startswith((b"\xff\xfe", b"\xfe\xff", b"\xef\xbb\xbf")):
+        return ext  # UTF-16 / UTF-8 BOM text (the UTF-16 BOM would otherwise look like an MP3 sync word)
+    if ext in ("csv", "tsv", "txt", "md", "html", "xml", "json") and head and _looks_textual(head):
+        return ext  # textual extensions work from the very first byte (a 2-byte note.txt is valid)
     if len(head) < 4:
         return None
-    if ext in ("csv", "tsv", "txt") and head.startswith((b"\xff\xfe", b"\xfe\xff", b"\xef\xbb\xbf")):
-        return ext  # UTF-16 / UTF-8 BOM text (the UTF-16 BOM would otherwise look like an MP3 sync word)
     if head.startswith(b"\xff\xd8\xff"):
         return "jpg"
     if head.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -110,13 +112,21 @@ def _sniff(path: Path, ext: str) -> str | None:
                     return "xlsx"
                 if "mimetype" in names and zf.read("mimetype").strip() == b"application/vnd.oasis.opendocument.spreadsheet":
                     return "ods"
+                if "mimetype" in names and zf.read("mimetype").strip() == b"application/vnd.oasis.opendocument.text":
+                    return "odt"
         except zipfile.BadZipFile:
             return None
         return None
     if head[:8] == _OLE:
-        return "xls" if ext == "xls" else None
-    if ext in ("csv", "tsv", "txt") and _looks_textual(head):
-        return ext
+        return "xls" if ext == "xls" else "doc" if ext == "doc" else None
+    if ext == "rtf" and head.startswith(b"{\\rtf"):
+        return "rtf"
+    if ext == "json" and head.lstrip(b"\xef\xbb\xbf \t\r\n")[:1] in (b"{", b"["):
+        return "json"
+    if ext == "html" and (b"<html" in head.lower() or b"<!doctype html" in head.lower()):
+        return "html"
+    if ext == "xml" and head.lstrip(b"\xef\xbb\xbf \t\r\n")[:1] == b"<":
+        return "xml"
     return None
 
 

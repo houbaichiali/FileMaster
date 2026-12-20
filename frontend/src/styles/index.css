@@ -39,7 +39,9 @@
   --cloud-c: rgba(44, 44, 44, 0.8);
 }
 
-html { -webkit-text-size-adjust: 100%; }
+/* Keep programmatic scrolls and focus targets clear of the fixed mobile dock
+   (dock: bottom-3 + h-11 + p-1.5 ≈ 68px tall, so 88px leaves a comfortable gap). */
+html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: 5.5rem; }
 html[lang='ar'] { --font-sans: 'SF Arabic', 'Geeza Pro', 'Segoe UI', Tahoma, 'Noto Naskh Arabic', 'Noto Sans Arabic', system-ui, sans-serif; }
 body {
   margin: 0;

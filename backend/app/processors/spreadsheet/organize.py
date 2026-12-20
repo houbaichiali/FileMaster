@@ -494,18 +494,20 @@ def _split(job: Job, meta: dict, fmt: str, ranges: list[tuple[int, int]], has_he
         elif not has_header and first is not None:
             source = itertools.chain((first,), source)
 
-        range_index = 0
         max_end = ranges[-1][1]
+        range_index = 0
+        excluded = 0
         for data_count, row in enumerate(source, 1):
-            if data_count > max_end:
-                data_count -= 1
-                break
             while range_index < len(ranges) and data_count > ranges[range_index][1]:
                 range_index += 1
             if range_index < len(ranges) and ranges[range_index][0] <= data_count <= ranges[range_index][1]:
                 writers[range_index].writerow(_row_values(row, warnings))
+            else:
+                excluded += 1
         if data_count < max_end or any(end > data_count for _, end in ranges):
             raise AppError("invalid_row_ranges", 422)
+        if excluded:
+            warnings.add("rows_outside_ranges")
     finally:
         for handle in handles:
             handle.close()
@@ -539,7 +541,8 @@ def _split(job: Job, meta: dict, fmt: str, ranges: list[tuple[int, int]], has_he
             for part, name in part_paths:
                 archive.write(part, arcname=name)
         return archive_path, _result(archive_path, "zip", "organized-table-parts.zip", int(meta["size"]),
-            {"files": len(ranges), "rows": data_count, "output_format": fmt}, sorted(warnings))
+            {"files": len(ranges), "rows": data_count, "excluded_rows": excluded,
+             "output_format": fmt}, sorted(warnings))
     finally:
         for path in spool_paths:
             path.unlink(missing_ok=True)
