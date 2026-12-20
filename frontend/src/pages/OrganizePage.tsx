@@ -8,12 +8,12 @@ import { ProcessingIndicator } from '../components/ProcessingIndicator'
 import { ResultCard } from '../components/ResultCard'
 import { ToolHeader } from '../components/ToolHeader'
 import { useProcessing } from '../hooks/useProcessing'
-import { ApiError, FileMeta, SpreadsheetFormat, TextMergeFormat, TextPlanFile, TextSeparator,
-         TextSplitMethod, deleteFile, inspectOrganize, inspectTextMerge, uploadFile } from '../services/api'
+import { ApiError, FileMeta, ImageMargin, ImageOrientation, ImagePageSize, SpreadsheetFormat, TextMergeFormat,
+         TextPlanFile, TextSeparator, TextSplitMethod, deleteFile, inspectOrganize, inspectTextMerge, uploadFile } from '../services/api'
 
 type PdfAction = 'merge' | 'split' | 'extract'
 type TableAction = 'table_merge' | 'table_sheets' | 'table_sheet_files' | 'table_split' | 'table_regions'
-type Action = PdfAction | TableAction | 'zip' | 'text_merge' | 'text_split'
+type Action = PdfAction | TableAction | 'zip' | 'text_merge' | 'text_split' | 'image_merge'
 type OutputFormat = SpreadsheetFormat
 
 /** Formats the Organize page can merge or split as text (plus PDF through its dedicated ops). */
@@ -67,18 +67,25 @@ export default function OrganizePage() {
   const [headingLevel, setHeadingLevel] = useState(1)
   const [allowRaw, setAllowRaw] = useState(false)
   const [textPlan, setTextPlan] = useState<TextPlanFile[] | null>(null)
+  // images merged into one PDF
+  const [imagePageSize, setImagePageSize] = useState<ImagePageSize>('auto')
+  const [imageOrientation, setImageOrientation] = useState<ImageOrientation>('auto')
+  const [imageMargin, setImageMargin] = useState<ImageMargin>('none')
+  const [imageQuality, setImageQuality] = useState('92')
   const { state, run, reset } = useProcessing('organize')
 
   const allPdf = files.length > 0 && files.every((file) => file.format === 'pdf')
   const allTables = files.length > 0 && files.every((file) => file.kind === 'spreadsheet')
   const allText = files.length > 0 && files.every((file) => TEXT_FAMILY.has(file.format))
+  const allImages = files.length > 0 && files.every((file) => file.kind === 'image')
   const single = files[0]
   const allowed = action === 'zip' ? files.length > 0
     : action === 'merge' ? files.length > 1 && allPdf
       : action === 'split' || action === 'extract' ? files.length === 1 && allPdf
         : action === 'text_merge' ? files.length > 1 && allText
           : action === 'text_split' ? files.length === 1 && TEXT_FAMILY.has(single.format) && splitMethod !== ''
-            : action === 'table_merge' ? files.length > 1 && allTables
+            : action === 'image_merge' ? allImages
+              : action === 'table_merge' ? files.length > 1 && allTables
               : action === 'table_sheets' ? allTables
                 : action === 'table_sheet_files' ? allTables
                   : action === 'table_split' ? files.length === 1 && allTables
@@ -87,6 +94,7 @@ export default function OrganizePage() {
 
   function autoAction(list: FileMeta[]) {
     if (list.every((file) => file.kind === 'spreadsheet')) return list.length > 1 ? 'table_merge' : 'table_sheets'
+    if (list.every((file) => file.kind === 'image')) return 'image_merge'
     if (list.every((file) => file.format === 'pdf')) return 'merge'
     if (list.every((file) => TEXT_FAMILY.has(file.format)) && list.length > 1) return 'text_merge'
     return 'zip'
@@ -193,6 +201,12 @@ export default function OrganizePage() {
       }
       if ((splitMethod === 'json_array' || splitMethod === 'xml_elements') && allowRaw) body.allow_raw = true
     }
+    if (action === 'image_merge') {
+      body.image_page_size = imagePageSize
+      body.image_orientation = imagePageSize === 'auto' ? 'auto' : imageOrientation
+      body.image_margin = imageMargin
+      body.image_quality = Number(imageQuality) || 92
+    }
     if (action.startsWith('table_')) {
       body.output_format = outputFormat
       body.has_header = hasHeader
@@ -234,7 +248,7 @@ export default function OrganizePage() {
   }
 
   const header = <ToolHeader icon={<Files size={24} aria-hidden />} title={t('organize.title')} description={t('tools.organize')} />
-  const showReorder = action === 'text_merge' || action === 'merge' || action === 'table_merge' || action === 'zip'
+  const showReorder = action === 'text_merge' || action === 'merge' || action === 'table_merge' || action === 'zip' || action === 'image_merge'
   return <>
     {header}
     <div className="flex flex-col gap-5">
@@ -280,6 +294,7 @@ export default function OrganizePage() {
               <option value="text_merge" disabled={files.length < 2}>{t('organize.textMerge')}</option>
               <option value="text_split" disabled={files.length !== 1}>{t('organize.textSplit')}</option>
             </>}
+            {allImages && <option value="image_merge">{t('organize.imageMerge')}</option>}
             {allTables && <>
               <option value="table_merge" disabled={files.length < 2}>{t('organize.tableMerge')}</option>
               <option value="table_sheets">{t('organize.tableSheets')}</option>
@@ -338,6 +353,45 @@ export default function OrganizePage() {
               <input type="checkbox" checked={allowRaw} onChange={(event) => setAllowRaw(event.target.checked)} />
               <span>{t('organize.text.allowRaw')}</span>
             </label>}
+          </>}
+
+          {action === 'image_merge' && <>
+            <label className="flex flex-col gap-2 text-sm" htmlFor="image-page-size">{t('organize.images.pageSize')}
+              <select id="image-page-size" className="glass rounded-2xl px-4 py-3" value={imagePageSize}
+                      onChange={(event) => { const value = event.target.value as ImagePageSize; setImagePageSize(value); if (value === 'auto') setImageOrientation('auto') }}>
+                <option value="auto">{t('organize.images.sizes.auto')}</option>
+                <option value="a4">{t('organize.images.sizes.a4')}</option>
+                <option value="letter">{t('organize.images.sizes.letter')}</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-2 text-sm" htmlFor="image-orientation">{t('organize.images.orientation')}
+              <select id="image-orientation" className="glass rounded-2xl px-4 py-3" value={imageOrientation}
+                      disabled={imagePageSize === 'auto'}
+                      onChange={(event) => setImageOrientation(event.target.value as ImageOrientation)}>
+                <option value="auto">{t('organize.images.orientations.auto')}</option>
+                <option value="portrait">{t('organize.images.orientations.portrait')}</option>
+                <option value="landscape">{t('organize.images.orientations.landscape')}</option>
+              </select>
+            </label>
+            {imagePageSize === 'auto' && <p className="hint">{t('organize.images.orientationAutoHint')}</p>}
+            <label className="flex flex-col gap-2 text-sm" htmlFor="image-margin">{t('organize.images.margin')}
+              <select id="image-margin" className="glass rounded-2xl px-4 py-3" value={imageMargin}
+                      onChange={(event) => setImageMargin(event.target.value as ImageMargin)}>
+                <option value="none">{t('organize.images.margins.none')}</option>
+                <option value="small">{t('organize.images.margins.small')}</option>
+                <option value="medium">{t('organize.images.margins.medium')}</option>
+                <option value="large">{t('organize.images.margins.large')}</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-2 text-sm" htmlFor="image-quality">{t('organize.images.quality')}
+              <select id="image-quality" className="glass rounded-2xl px-4 py-3" value={imageQuality}
+                      onChange={(event) => setImageQuality(event.target.value)}>
+                <option value="100">{t('organize.images.qualities.lossless')}</option>
+                <option value="92">{t('organize.images.qualities.high')}</option>
+                <option value="80">{t('organize.images.qualities.medium')}</option>
+                <option value="60">{t('organize.images.qualities.lighter')}</option>
+              </select>
+            </label>
           </>}
 
           {action.startsWith('table_') && <>

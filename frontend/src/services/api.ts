@@ -171,6 +171,11 @@ export type OrganizeAction =
   | 'merge' | 'split' | 'extract' | 'zip'
   | 'table_merge' | 'table_sheets' | 'table_sheet_files' | 'table_split' | 'table_regions'
   | 'text_merge' | 'text_split'
+  | 'image_merge'
+
+export type ImagePageSize = 'auto' | 'a4' | 'letter'
+export type ImageOrientation = 'auto' | 'portrait' | 'landscape'
+export type ImageMargin = 'none' | 'small' | 'medium' | 'large'
 
 export type TextMergeFormat = 'txt' | 'docx' | 'pdf'
 export type TextSeparator = 'none' | 'blank' | 'page' | 'custom'
@@ -206,6 +211,10 @@ export const startOrganize = (body: {
   split_size?: number
   heading_level?: number
   allow_raw?: boolean
+  image_page_size?: ImagePageSize
+  image_orientation?: ImageOrientation
+  image_margin?: ImageMargin
+  image_quality?: number
 }) =>
   startJob('organize', body)
 
